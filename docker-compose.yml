@@ -1,0 +1,10 @@
+services:
+  backend:
+    build:
+      context: .
+    ports:
+      - "7070:7070"
+    volumes:
+      - ./ShahrGpt:/ShahrGpt
+    command: >
+      sh -c "python manage.py runserver 0.0.0.0:7070"
