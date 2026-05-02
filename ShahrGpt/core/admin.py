@@ -5,12 +5,12 @@ from core import models
 
 class UserAdmin(BaseUserAdmin):
     ordering = ['id']
-    list_display = ['email', 'name']
+    list_display = ['phonenumber','email', 'name', 'surename']
     fieldsets = (
         (
             None,
             {
-                'fields': ('email', 'name')
+                'fields': ('phonenumber','email', 'name', 'surename')
             }
         ),
         (

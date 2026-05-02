@@ -8,12 +8,14 @@ class AdminSiteTest(TestCase):
     def setUp(self):
         self.client = Client()
         self.admin_user = get_user_model().objects.create_superuser(
+            phonenumber = '12345678911',
             email = 'admin@exmaple.com',
-            password = 'testpass123'
+            password = 'testpass123',
         )
         self.client.force_login(self.admin_user)
 
         self.user = get_user_model().objects.create_user(
+            phonenumber = '11987654321',
             email = 'user@example.com',
             password='testpass1234',
             name = 'Test User'
@@ -24,6 +26,7 @@ class AdminSiteTest(TestCase):
         response = self.client.get(url)
 
         self.assertContains(response, self.user.name)
+        self.assertContains(response, self.user.phonenumber)
         self.assertContains(response, self.user.email)
 
     def test_edit_user_page(self):
