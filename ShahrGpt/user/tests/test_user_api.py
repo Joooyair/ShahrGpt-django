@@ -17,23 +17,25 @@ class PublicUserApiTests(TestCase):
     
     def test_create_user_successful(self):
         payload ={
-            'email':'test@example.com',
+            'phonenumber':'09101010101',
             'password':'testpass1234',
             'name':'Test Name',
+            'surename': 'Test Surename'
         }
         response = self.client.post(CREATE_USER_URL, payload)
 
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
-        user = get_user_model().objects.get(email = payload['email'])
+        user = get_user_model().objects.get(phonenumber = payload['phonenumber'])
         self.assertTrue(user.check_password(payload['password']))
         self.assertNotIn('password',response.data)
 
-    def test_user_with_email_exists_error(self):
+    def test_user_with_phonenumber_exists_error(self):
         payload ={
-            'email':'test@example.com',
+            'phonenumber':'09101010101',
             'password':'testpass1234',
             'name':'Test Name',
+            'surename': 'Test Surename',
         }
         create_user(**payload)
         response = self.client.post(CREATE_USER_URL, payload)
@@ -42,30 +44,32 @@ class PublicUserApiTests(TestCase):
 
     def test_password_too_short_error(self):
         payload ={
-            'email':'test@example.com',
+            'phonenumber':'09101010101',
             'password':'p23',
             'name':'Test Name',
+            'surename': 'Test Surename',            
         }
         response = self.client.post(CREATE_USER_URL, payload)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        user_exists = get_user_model().objects.filter(email = payload['email']).exists()
+        user_exists = get_user_model().objects.filter(phonenumber = payload['phonenumber']).exists()
         self.assertFalse(user_exists)
 
 class PrivateUserApiTests(TestCase):
     def setUp(self):
         super().setUp()
-        payload ={
-            'email':'test@example.com',
+        self.payload ={
+            'phonenumber':'09101010101',
             'password':'testpass123',
             'name':'Test Name',
+            'surename': 'Test Surename'
         }
-        create_user(**payload)
+        create_user(**self.payload)
         self.client = APIClient()
 
         # Obtain JWT access token
         token_response = self.client.post(
             reverse('user:token_obtain_pair'),
-            data={'email': 'test@example.com', 'password': 'testpass123'},
+            data={'phonenumber': '09101010101', 'password': 'testpass123'},
             format='json'
         )
         self.assertEqual(token_response.status_code, status.HTTP_200_OK)
@@ -83,11 +87,11 @@ class PrivateUserApiTests(TestCase):
     def test_authenticated_user_retrieves_correct_info(self):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {self.access}")
         response = self.client.get(reverse('user:me'))
-        self.assertEqual(response.data['email'], 'test@example.com')
+        self.assertEqual(response.data['phonenumber'], '09101010101')
         self.assertEqual(response.data['name'], 'Test Name')
 
     def test_unauthenticated_user_cant_edit_user_detail(self):
-        response = self.client.put(reverse('user:me'))
+        response = self.client.put(reverse('user:me'), data= self.payload)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
     
     def test_authenticated_user_can_edit_user_detail(self):
@@ -95,9 +99,11 @@ class PrivateUserApiTests(TestCase):
         response = self.client.patch(
             reverse('user:me'),
             data={
-                'email': 'alteredEmail@example.com',
+                'phonenumber': '09101010101',
                 'password' : 'alteredPass123',
-                "name": "New Name",
+                'email' : 'test@example.com',
+                'name': 'New Name',
+                'surename': 'New Surename'
             },
             format = 'json'
             )
@@ -105,7 +111,9 @@ class PrivateUserApiTests(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         user = get_user_model().objects.get(id=1)
-        self.assertEqual(user.email, 'alteredEmail@example.com')
-        self.assertEqual(user.name, 'New Name')
+        self.assertEqual(user.phonenumber, '09101010101')
         self.assertTrue(user.check_password('alteredPass123'))
+        self.assertEqual(user.email, 'test@example.com')
+        self.assertEqual(user.name, 'New Name')
+        self.assertEqual(user.surename, 'New Surename')
 

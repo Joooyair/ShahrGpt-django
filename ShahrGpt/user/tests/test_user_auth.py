@@ -10,12 +10,12 @@ class JWTAuthTests(TestCase):
         super().setUp()
 
         self.user = get_user_model().objects.create_user(
-            email = 'test@example.com',
+            phonenumber = '12345678911',
             password = 'testpass123'
         )
         self.data = {
-                "email": 'test@example.com',
-                "password": 'testpass123'
+                'phonenumber' : '12345678911',
+                'password': 'testpass123'
             }
         self.client = APIClient()
     
