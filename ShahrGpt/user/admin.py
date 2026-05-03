@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.translation import gettext_lazy as _
-from core import models
+from django.contrib.auth import get_user_model
 
 class UserAdmin(BaseUserAdmin):
     ordering = ['id']
@@ -48,4 +48,4 @@ class UserAdmin(BaseUserAdmin):
     )
 
     
-admin.site.register(models.User, UserAdmin)
+admin.site.register(get_user_model(), UserAdmin)

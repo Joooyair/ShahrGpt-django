@@ -13,9 +13,9 @@ class OTPAPITests(APITestCase):
         self.request_url = reverse("user:request-otp")
         self.verify_url = reverse("user:verify-otp")
 
-    @patch("user.external_services.send_sms")
-    @patch("user.internal_services.save_otp")
-    @patch("user.internal_services.generate_otp")
+    @patch("user.services.external_services.send_sms")
+    @patch("user.services.internal_services.save_otp")
+    @patch("user.services.internal_services.generate_otp")
     def test_request_otp_success(self, mock_generate, mock_save, mock_send_sms):
         mock_generate.return_value = self.otp
 
@@ -33,7 +33,7 @@ class OTPAPITests(APITestCase):
         res = self.client.post(self.request_url, {}, format="json")
         self.assertEqual(res.status_code, 400)
 
-    @patch("user.internal_services.verify_otp")
+    @patch("user.services.internal_services.verify_otp")
     def test_verify_otp_success_returns_tokens(self, mock_verify):
         mock_verify.return_value = True
 
@@ -52,7 +52,7 @@ class OTPAPITests(APITestCase):
         # user should exist now
         self.assertTrue(User.objects.filter(phonenumber=self.phonenumber).exists())
 
-    @patch("user.internal_services.verify_otp")
+    @patch("user.services.internal_services.verify_otp")
     def test_verify_otp_invalid_returns_400(self, mock_verify):
         mock_verify.return_value = False
 
