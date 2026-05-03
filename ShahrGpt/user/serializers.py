@@ -7,11 +7,12 @@ class UserSerializer(serializers.ModelSerializer):
         queryset=Job.objects.all(),
         allow_null=True,
         required=False,
+        help_text="Optional. Job ID associated with the user. Can be null."
     )
 
     class Meta:
         model = get_user_model()
-        fields = ['phonenumber','email', 'password', 'job','name', 'surename']
+        fields = ['phonenumber', 'password','email','name', 'surename', 'job']
         extra_kwargs = {
             'password': {'write_only':True, 'min_length': 5},
         }
@@ -28,3 +29,10 @@ class UserSerializer(serializers.ModelSerializer):
             user.save()
 
         return user
+
+class RequestOTPSerializer(serializers.Serializer):
+    phonenumber = serializers.CharField()
+
+class VerifyOTPSerializer(serializers.Serializer):
+    phonenumber = serializers.CharField()
+    otp = serializers.CharField()

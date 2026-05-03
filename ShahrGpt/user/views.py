@@ -1,13 +1,86 @@
-from rest_framework import generics
+from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
-from user.serializers import UserSerializer
+from user.serializers import UserSerializer, RequestOTPSerializer, VerifyOTPSerializer
+from rest_framework.response import Response
+from drf_spectacular.utils import extend_schema, OpenApiExample
+from user import internal_services
+from user import external_services
+from django.contrib.auth import get_user_model
 
+
+@extend_schema(
+    request=RequestOTPSerializer,
+    examples=[
+        OpenApiExample(
+            "Valid inputs",
+            value={
+                "phonenumber": "+989123456789",
+                "password": "string",
+                "email": "user@example.com",
+                "name": "string",
+                "surename": "string",
+                "job": 0
+                }
+        )
+    ],
+)    
 class CreateUserView(generics.CreateAPIView):
     serializer_class = UserSerializer
-
+ 
 class ManageUserView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = UserSerializer
     
     def get_object(self):
         return self.request.user
+    
+@extend_schema(
+    request=RequestOTPSerializer,
+    examples=[
+        OpenApiExample(
+            "Valid phone number",
+            value={"phonenumber": "+989123456789"}
+        )
+    ],
+)    
+class RequestOTPView(generics.GenericAPIView):
+    serializer_class = RequestOTPSerializer
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        phonenumber = serializer.validated_data["phonenumber"]
+        otp = internal_services.generate_otp()
+        internal_services.save_otp(phonenumber, otp)
+        external_services.send_sms(phonenumber, otp)
+
+        return Response({"message": "OTP sent"}, status=status.HTTP_200_OK)
+
+
+@extend_schema(
+    request=RequestOTPSerializer,
+    examples=[
+        OpenApiExample(
+            "Valid phone number",
+            value={
+                "phonenumber": "+989123456789",
+                "otp":"123456"}
+        )
+    ],
+)  
+class VerifyOTPView(generics.GenericAPIView):
+    serializer_class = VerifyOTPSerializer
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        phonenumber = serializer.validated_data["phonenumber"]
+        otp = serializer.validated_data["otp"]
+
+        if not internal_services.verify_otp(phonenumber, otp):
+            return Response({"error": "Invalid OTP"}, status=status.HTTP_400_BAD_REQUEST)
+
+        user, _ = get_user_model().objects.get_or_create(phonenumber=phonenumber)
+        tokens = internal_services.get_tokens_for_user(user)
+        return Response(tokens, status=status.HTTP_200_OK)

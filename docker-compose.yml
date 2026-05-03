@@ -1,5 +1,5 @@
 services:
-  backend:
+  django:
     build:
       context: .
     ports:
@@ -8,3 +8,10 @@ services:
       - ./ShahrGpt:/ShahrGpt
     command: >
       sh -c "python manage.py runserver 0.0.0.0:7070"
+    depends_on:
+      - redis
+      
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
