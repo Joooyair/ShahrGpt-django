@@ -10,12 +10,24 @@ class UserSerializer(serializers.ModelSerializer):
         help_text="Optional. Job ID associated with the user. Can be null."
     )
 
+    job_detail = serializers.SerializerMethodField()
+
     class Meta:
         model = get_user_model()
-        fields = ['phonenumber', 'password','email','name', 'surename', 'job']
+        fields = ['phonenumber', 'password','email','name', 'surename', 'job', 'job_detail']
         extra_kwargs = {
             'password': {'write_only':True, 'min_length': 5},
+            'job_detail': {'read_only':True},
         }
+    
+    def get_job_detail(self, obj):
+        if obj.job:
+            return {
+                "occupation": obj.job.occupation,
+                'description': obj.job.description,
+                'is_active': obj.job.is_active,
+            }
+        return None
 
     def create(self, validated_data):
         return get_user_model().objects.create_user(**validated_data)

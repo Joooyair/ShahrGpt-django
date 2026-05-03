@@ -42,7 +42,7 @@ class Job(models.Model):
 class User(AbstractBaseUser, PermissionsMixin):
     phonenumber = models.CharField(max_length= 13, unique=True)
     email = models.EmailField(max_length=225, null=True, blank=True)
-    job = models.ForeignKey(Job, on_delete=models.SET_NULL, null=True, blank=True)
+    job = models.ForeignKey(Job, on_delete=models.SET_NULL, null=True, blank=True, related_name="users")
     name = models.CharField(max_length=225, null=True, blank=True)
     surename = models.CharField(max_length=225, null=True, blank=True)
     is_active = models.BooleanField(default=True)
