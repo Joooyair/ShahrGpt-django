@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
-from ..models import Job
+from job.models import Job
 
 class UserSerializer(serializers.ModelSerializer):
     job = serializers.PrimaryKeyRelatedField(

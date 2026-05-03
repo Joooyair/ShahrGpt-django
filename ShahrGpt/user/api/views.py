@@ -8,7 +8,6 @@ from django.contrib.auth import get_user_model
 
 
 @extend_schema(
-    request=RequestOTPSerializer,
     examples=[
         OpenApiExample(
             "Valid inputs",
@@ -34,7 +33,6 @@ class ManageUserView(generics.RetrieveUpdateAPIView):
         return self.request.user
     
 @extend_schema(
-    request=RequestOTPSerializer,
     examples=[
         OpenApiExample(
             "Valid phone number",
@@ -55,9 +53,7 @@ class RequestOTPView(generics.GenericAPIView):
 
         return Response({"message": "OTP sent"}, status=status.HTTP_200_OK)
 
-
 @extend_schema(
-    request=RequestOTPSerializer,
     examples=[
         OpenApiExample(
             "Valid phone number",

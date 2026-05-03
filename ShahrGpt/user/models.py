@@ -4,6 +4,7 @@ from django.contrib.auth.models import(
     BaseUserManager,
     PermissionsMixin
 )
+from job.models import Job
 
 class UserManager(BaseUserManager):
     def create_user(self,phonenumber, password=None,**extra_fields):
@@ -33,15 +34,9 @@ class UserManager(BaseUserManager):
 
         return user
 
-
-class Job(models.Model):
-    occupation = models.CharField(max_length=225)
-    description = models.TextField()
-    is_active = models.BooleanField(default=True)
-
 class User(AbstractBaseUser, PermissionsMixin):
     phonenumber = models.CharField(max_length= 13, unique=True)
-    email = models.EmailField(max_length=225, null=True, blank=True)
+    email = models.EmailField(max_length=225, unique=True, null=True, blank=True)
     job = models.ForeignKey(Job, on_delete=models.SET_NULL, null=True, blank=True, related_name="users")
     name = models.CharField(max_length=225, null=True, blank=True)
     surename = models.CharField(max_length=225, null=True, blank=True)
