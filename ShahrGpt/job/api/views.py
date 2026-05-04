@@ -1,7 +1,8 @@
-from job.serializers import JobSerializer
+from job.api.serializers import JobSerializer
 from rest_framework import generics
 from rest_framework.permissions import IsAdminUser
 from drf_spectacular.utils import extend_schema, OpenApiExample
+from job.models import Job
 
 @extend_schema(
     examples=[
@@ -18,3 +19,8 @@ from drf_spectacular.utils import extend_schema, OpenApiExample
 class CreateJobView(generics.CreateAPIView):
     permission_classes = [IsAdminUser]
     serializer_class = JobSerializer
+
+class ManageJobView(generics.RetrieveUpdateAPIView):
+    permission_classes = [IsAdminUser]
+    serializer_class = JobSerializer
+    queryset = Job.objects.all()
