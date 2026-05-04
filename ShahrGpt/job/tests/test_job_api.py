@@ -6,6 +6,7 @@ from rest_framework import status
 from job.models import Job
 
 CREATE_JOB_URL = reverse("job:create")
+JOB_LIST_URL = reverse("job:list")
 
 def create_user(**params):
     return get_user_model().objects.create_user(**params)
@@ -107,4 +108,26 @@ class PrivateJobApiTests(TestCase):
         }
         response = self.client.patch(self.MANAGE_JOB_URL, update_data, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(response.data, update_data)
+        self.assertEqual(response.data['occupation'], "mechanic")
+        self.assertEqual(response.data['description'], "description")
+        self.assertEqual(response.data['is_active'], False)
+
+    def test_unauthenticated_user_cannot_view_job_list(self):
+        response = self.client.get(JOB_LIST_URL)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_authenticated_user_cannot_view_job_list(self):
+        self.login(self.user.phonenumber, self.userPass)
+        response = self.client.get(JOB_LIST_URL)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_admin_can_view_job_list(self):
+        self.login(self.admin.phonenumber, self.adminPass)
+
+        Job.objects.create(occupation="Teacher", description="text", is_active=True)
+        Job.objects.create(occupation="Nurse", description="text", is_active=True)
+
+        response = self.client.get(JOB_LIST_URL)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), Job.objects.count())

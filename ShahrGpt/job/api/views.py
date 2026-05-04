@@ -24,3 +24,9 @@ class ManageJobView(generics.RetrieveUpdateAPIView):
     permission_classes = [IsAdminUser]
     serializer_class = JobSerializer
     queryset = Job.objects.all()
+
+class DisplayJobListView(generics.ListAPIView):
+    permission_classes = [IsAdminUser]
+    serializer_class = JobSerializer
+    queryset = Job.objects.all()
+

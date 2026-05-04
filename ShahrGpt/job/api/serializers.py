@@ -4,4 +4,5 @@ from job.models import Job
 class JobSerializer(serializers.ModelSerializer):
     class Meta:
         model = Job
-        fields = ['occupation', 'description', 'is_active']
+        fields = ['id','occupation', 'description', 'is_active']
+        extra_kwargs = {'id': {'read_only':True},}
