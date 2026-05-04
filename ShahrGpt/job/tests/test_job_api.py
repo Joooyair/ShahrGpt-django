@@ -49,15 +49,17 @@ class PrivateJobApiTests(TestCase):
         cls.job = Job.objects.create(
             occupation="Engineer", description="text", is_active=True
         )
-        cls.MANAGE_JOB_URL = reverse("job:job", args=[cls.job.id])
 
-    def setUp(self):
-        self.client = APIClient()
-        self.job_data = {
+        cls.job_data = {
             "occupation": "Doctor",
             "description": "text",
             "is_active": True,
         }
+
+        cls.MANAGE_JOB_URL = reverse("job:job", args=[cls.job.id])
+
+    def setUp(self):
+        self.client = APIClient()
 
     def login(self, phone, password):
         access = get_access_token(self.client, phone, password)
