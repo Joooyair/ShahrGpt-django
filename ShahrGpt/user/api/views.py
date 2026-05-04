@@ -16,7 +16,7 @@ from django.contrib.auth import get_user_model
                 "password": "string",
                 "email": "user@example.com",
                 "name": "string",
-                "surename": "string",
+                "surname": "string",
                 "job": 0
                 }
         )

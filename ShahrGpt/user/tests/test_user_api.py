@@ -20,7 +20,7 @@ class PublicUserApiTests(TestCase):
             'phonenumber':'09101010101',
             'password':'testpass1234',
             'name':'Test Name',
-            'surename': 'Test Surename'
+            'surname': 'Test Surname'
         }
         response = self.client.post(CREATE_USER_URL, payload)
 
@@ -35,7 +35,7 @@ class PublicUserApiTests(TestCase):
             'phonenumber':'09101010101',
             'password':'testpass1234',
             'name':'Test Name',
-            'surename': 'Test Surename',
+            'surname': 'Test Surname',
         }
         create_user(**payload)
         response = self.client.post(CREATE_USER_URL, payload)
@@ -47,7 +47,7 @@ class PublicUserApiTests(TestCase):
             'phonenumber':'09101010101',
             'password':'p23',
             'name':'Test Name',
-            'surename': 'Test Surename',            
+            'surname': 'Test Surname',            
         }
         response = self.client.post(CREATE_USER_URL, payload)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -61,7 +61,7 @@ class PrivateUserApiTests(TestCase):
             'phonenumber':'09101010101',
             'password':'testpass123',
             'name':'Test Name',
-            'surename': 'Test Surename'
+            'surname': 'Test Surname'
         }
         create_user(**self.payload)
         self.client = APIClient()
@@ -103,7 +103,7 @@ class PrivateUserApiTests(TestCase):
                 'password' : 'alteredPass123',
                 'email' : 'test@example.com',
                 'name': 'New Name',
-                'surename': 'New Surename'
+                'surname': 'New Surname'
             },
             format = 'json'
             )
@@ -115,5 +115,5 @@ class PrivateUserApiTests(TestCase):
         self.assertTrue(user.check_password('alteredPass123'))
         self.assertEqual(user.email, 'test@example.com')
         self.assertEqual(user.name, 'New Name')
-        self.assertEqual(user.surename, 'New Surename')
+        self.assertEqual(user.surname, 'New Surname')
 

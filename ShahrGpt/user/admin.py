@@ -5,12 +5,12 @@ from django.contrib.auth import get_user_model
 
 class UserAdmin(BaseUserAdmin):
     ordering = ['id']
-    list_display = ['phonenumber','email', 'name', 'surename']
+    list_display = ['phonenumber','email', 'name', 'surname']
     fieldsets = (
         (
             None,
             {
-                'fields': ('phonenumber','email', 'name', 'surename')
+                'fields': ('phonenumber','email', 'name', 'surname')
             }
         ),
         (

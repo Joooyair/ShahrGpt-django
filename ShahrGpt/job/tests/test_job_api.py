@@ -44,7 +44,7 @@ class PrivateJobApiTests(TestCase):
             phonenumber="09101010101",
             password= cls.userPass,
             name="Test Name",
-            surename="Test Surename",
+            surname="Test Surname",
         )
         cls.job = Job.objects.create(
             occupation="Engineer", description="text", is_active=True
