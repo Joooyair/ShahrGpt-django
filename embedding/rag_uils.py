@@ -61,28 +61,30 @@ def insertDataPointsFromFile(dataPath):
             data = json.load(file)
 
     point_count = 0
+    points_list = []
     for idx, item in enumerate(data):
         text = f"Topic: {item['topic']}. Description: {item['descriptions']}"
         embeddings = getEmbedding(text)
 
-        points = {
-            "points": [
-                {
-                    "id": idx,
-                    "vector": embeddings,
-                    "payload": {
-                        "text": item,
-                        "timestamp": time.time()
-                    }
-                }
-            ]
-        }
-        resp = requests.put(f"{qdrantUrl}/collections/gooya/points", json=points)
-        if resp.status_code == 200:
-            point_count += 1
+        points_list.append({
+            "id": idx,
+            "vector": embeddings,
+            "payload": {
+                "text": item,
+                "timestamp": time.time()
+            }
+        })
+        point_count += 1
 
-    print(f"inserted {point_count} points")
-    return point_count
+    points = {
+            "points": points_list
+        }
+    resp = requests.put(f"{qdrantUrl}/collections/gooya/points", json=points)
+    if resp.status_code == 200:
+        print(f"inserted {point_count} points")
+        return point_count
+
+    print("smth went wrong")
 
 def checkHealth():
     """Checks Qdrant health"""
