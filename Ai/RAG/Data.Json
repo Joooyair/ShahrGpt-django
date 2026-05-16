@@ -1,0 +1,42 @@
+[
+    {
+        "topic": "what is .net",
+        "descriptions": ".NET is a development framework created by Microsoft that supports building web, desktop, cloud, and mobile applications using languages such as C#, F#, and VB.NET."
+    },
+    {
+        "topic": "how to declare a variable in c sharp",
+        "descriptions": "In C#, a variable is declared by specifying a data type followed by a name. Example: string message = \"Hello\"; This creates a variable named message containing text."
+    },
+    {
+        "topic": "what is object oriented programming",
+        "descriptions": "Object-oriented programming is a programming paradigm based on the concepts of classes and objects. It organizes code using principles such as encapsulation, inheritance, and polymorphism."
+    },
+    {
+        "topic": "what is an api",
+        "descriptions": "An API is an Application Programming Interface that defines how software components communicate. It allows one system to request data or services from another using standardized rules."
+    },
+    {
+        "topic": "what is docker",
+        "descriptions": "Docker is a platform that uses containerization to package applications and their dependencies into lightweight, portable containers that run consistently across environments."
+    },
+    {
+        "topic": "what is a database index",
+        "descriptions": "A database index is a data structure that increases query performance by allowing the database engine to locate rows faster without scanning the entire table."
+    },
+    {
+        "topic": "what is git",
+        "descriptions": "Git is a distributed version control system used to track changes in source code. It helps teams collaborate, manage versions, and maintain historical snapshots of a project."
+    },
+    {
+        "topic": "what is a rest endpoint",
+        "descriptions": "A REST endpoint is a URL that represents a specific resource or operation in a RESTful API. Clients interact with these endpoints using HTTP methods such as GET, POST, PUT, and DELETE."
+    },
+    {
+        "topic": "what are http status codes",
+        "descriptions": "HTTP status codes are standardized codes returned by web servers to indicate the outcome of a request. Examples include 200 for success, 404 for not found, and 500 for server errors."
+    },
+    {
+        "topic": "what is a neural network",
+        "descriptions": "A neural network is a machine learning model inspired by the human brain. It consists of interconnected layers of nodes that learn patterns from data to perform tasks such as classification or prediction."
+    }
+]
