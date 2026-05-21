@@ -1,6 +1,6 @@
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
-from user.api.serializers import UserSerializer, RequestOTPSerializer, VerifyOTPSerializer
+from user.api.serializers import UserSerializer, RequestOTPSerializer, VerifyOTPSerializer, TokenPairSerializer
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema, OpenApiExample
 from user.services import internal_services, external_services
@@ -53,19 +53,34 @@ class RequestOTPView(generics.GenericAPIView):
 
         return Response({"message": "OTP sent"}, status=status.HTTP_200_OK)
 
-@extend_schema(
-    examples=[
-        OpenApiExample(
-            "Valid phone number",
-            value={
-                "phonenumber": "+989123456789",
-                "otp":"123456"}
-        )
-    ],
-)  
+# @extend_schema(
+#     examples=[
+#         OpenApiExample(
+#             "Valid phone number",
+#             value={
+#                 "phonenumber": "+989123456789",
+#                 "otp":"123456"}
+#         )
+#     ],
+# )  
 class VerifyOTPView(generics.GenericAPIView):
     serializer_class = VerifyOTPSerializer
 
+
+    @extend_schema(
+        request=VerifyOTPSerializer,
+        responses={200: TokenPairSerializer},
+        examples=[
+            OpenApiExample(
+                "Valid phone number",
+                value={
+                    "phonenumber": "+989123456789",
+                    "otp": "123456"
+                },
+                request_only=True,  # IMPORTANT
+            )
+        ],
+    )
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
