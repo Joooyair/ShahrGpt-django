@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field
 from typing import Optional
 import requests
+from RAG import rag_utils
 
 class PropertySearchParams(BaseModel):
 
@@ -125,3 +126,8 @@ def search_properties(params: PropertySearchParams) -> dict:
     for result in results:
         result['url'] = f"http://api.goooya.ir/api/properties/{result['slug']}"
     return results
+
+def retrieve_context(userInput: str) -> str:
+    """Search the knowledge base and return relevant context."""
+    result = rag_utils.fetch_related_context(userInput)
+    return str(result)

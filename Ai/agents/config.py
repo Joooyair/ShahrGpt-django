@@ -1,1 +1,1 @@
-base_url="https://api.gapgpt.app/v1",
+base_url="https://api.gapgpt.app/v1"
