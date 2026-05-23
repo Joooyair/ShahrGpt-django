@@ -5,7 +5,6 @@ from rest_framework.test import APIClient
 from rest_framework import status
 from job.models import Job
 
-CREATE_JOB_URL = reverse("job:create")
 JOB_LIST_URL = reverse("job:list")
 
 def create_user(**params):
@@ -20,7 +19,7 @@ def create_superuser(**params):
 
 def get_access_token(client, phone, password):
     response = client.post(
-        reverse("user:token_obtain_pair"),
+        reverse("accounts:token_obtain_pair"),
         data={"phonenumber": phone, "password": password},
         format="json",
     )
@@ -38,13 +37,13 @@ class PrivateJobApiTests(TestCase):
         cls.adminPass = "adminpass123"
         cls.userPass = "testpass123"
         cls.admin = create_superuser(
-            phonenumber="09123456789", password= cls.adminPass , name="Admin"
+            phonenumber="09123456789", password= cls.adminPass , first_name="Admin"
         )
         cls.user = create_user(
             phonenumber="09101010101",
             password= cls.userPass,
-            name="Test Name",
-            surname="Test Surname",
+            first_name="Test Name",
+            last_name="Test last name",
         )
         cls.job = Job.objects.create(
             occupation="Engineer", description="text", is_active=True
@@ -66,17 +65,17 @@ class PrivateJobApiTests(TestCase):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
 
     def test_unauthenticated_user_cannot_create_job(self):
-        response = self.client.post(CREATE_JOB_URL, data= self.job_data, format="json")
+        response = self.client.post(JOB_LIST_URL, data= self.job_data, format="json")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_authenticated_user_cannot_create_job(self):
         self.login(self.user.phonenumber , self.userPass)
-        response = self.client.post(CREATE_JOB_URL, data= self.job_data, format="json")
+        response = self.client.post(JOB_LIST_URL, data= self.job_data, format="json")
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_only_admin_can_create_job(self):
         self.login(self.admin.phonenumber , self.adminPass)
-        response = self.client.post(CREATE_JOB_URL, data= self.job_data, format='json')
+        response = self.client.post(JOB_LIST_URL, data= self.job_data, format='json')
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     def test_unauthenticated_user_cannot_manage_job(self):

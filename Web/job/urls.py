@@ -5,7 +5,7 @@ import job.api.views
 app_name = 'job'
 
 urlpatterns = [
-    path('create/', job.api.views.CreateJobView.as_view(), name='create'),
+    # path('create/', job.api.views.CreateJobView.as_view(), name='create'),
     path('<int:pk>/', job.api.views.ManageJobView.as_view(), name='job'),
-    path('', job.api.views.DisplayJobListView.as_view(), name='list'),    
+    path('', job.api.views.JobListView.as_view(), name='list'),    
 ]

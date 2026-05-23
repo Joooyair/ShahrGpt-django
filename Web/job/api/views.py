@@ -16,16 +16,12 @@ from job.models import Job
         )
     ],
 )    
-class CreateJobView(generics.CreateAPIView):
-    permission_classes = [IsAdminUser]
-    serializer_class = JobSerializer
-
-class ManageJobView(generics.RetrieveUpdateAPIView):
+class JobListView(generics.ListCreateAPIView):
     permission_classes = [IsAdminUser]
     serializer_class = JobSerializer
     queryset = Job.objects.all()
 
-class DisplayJobListView(generics.ListAPIView):
+class ManageJobView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [IsAdminUser]
     serializer_class = JobSerializer
     queryset = Job.objects.all()
