@@ -38,8 +38,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     phonenumber = models.CharField(max_length= 15, unique=True)
     email = models.EmailField(max_length=255, unique=True, null=True, blank=True)
     job = models.ForeignKey(Job, on_delete=models.SET_NULL, null=True, blank=True, related_name="users")
-    name = models.CharField(max_length=150, blank=True)
-    surname  = models.CharField(max_length=150, blank=True)
+    first_name = models.CharField(max_length=150, blank=True)
+    last_name  = models.CharField(max_length=150, blank=True)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -49,8 +49,12 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     objects = UserManager()
 
+    @property
+    def full_name(self):
+        return f"{self.first_name} {self.last_name}"
+    
     def __str__(self):
-        return self.phonenumber
+        return f"{self.full_name} : {self.phonenumber}"
     
     def save(self, *args, **kwargs):
         self.phonenumber = self.phonenumber.strip()

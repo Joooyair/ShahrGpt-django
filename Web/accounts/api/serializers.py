@@ -14,7 +14,15 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = get_user_model()
-        fields = ['phonenumber', 'password','email','name', 'surname', 'job', 'job_detail']
+        fields = [
+            'phonenumber',
+            'password',
+            'email',
+            'first_name',
+            'last_name',
+            'job',
+            'job_detail'
+        ]
         extra_kwargs = {
             'password': {'write_only':True, 'min_length': 5},
             'job_detail': {'read_only':True},

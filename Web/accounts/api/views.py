@@ -1,9 +1,9 @@
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
-from user.api.serializers import UserSerializer, RequestOTPSerializer, VerifyOTPSerializer, TokenPairSerializer
+from accounts.api.serializers import UserSerializer, RequestOTPSerializer, VerifyOTPSerializer, TokenPairSerializer
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema, OpenApiExample
-from user.services import internal_services, external_services
+from accounts.services import internal_services, external_services
 from django.contrib.auth import get_user_model
 
 

@@ -18,14 +18,14 @@ class AdminSiteTest(TestCase):
             phonenumber = '11987654321',
             email = 'user@example.com',
             password='testpass1234',
-            name = 'Test User'
+            first_name = 'Test User'
         )
 
     def test_user_list(self):
         url = reverse('admin:user_user_changelist')
         response = self.client.get(url)
 
-        self.assertContains(response, self.user.name)
+        self.assertContains(response, self.user.first_name)
         self.assertContains(response, self.user.phonenumber)
         self.assertContains(response, self.user.email)
 
