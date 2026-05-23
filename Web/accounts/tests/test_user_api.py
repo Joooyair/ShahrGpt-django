@@ -5,7 +5,7 @@ from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework import status
 
-CREATE_USER_URL = reverse('user:create')
+CREATE_USER_URL = reverse('accounts:create')
 
 def create_user(**params):
     return get_user_model().objects.create_user(**params)
@@ -68,7 +68,7 @@ class PrivateUserApiTests(TestCase):
 
         # Obtain JWT access token
         token_response = self.client.post(
-            reverse('user:token_obtain_pair'),
+            reverse('accounts:token_obtain_pair'),
             data={'phonenumber': '09101010101', 'password': 'testpass123'},
             format='json'
         )
@@ -76,28 +76,28 @@ class PrivateUserApiTests(TestCase):
         self.access = token_response.data['access']
 
     def test_unauthenticated_user_cant_access_user_detail_endpoint(self):
-        response = self.client.get(reverse('user:me'))
+        response = self.client.get(reverse('accounts:me'))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_authenticated_user_can_see_user_detail(self):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {self.access}")
-        response = self.client.get(reverse('user:me'))
+        response = self.client.get(reverse('accounts:me'))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_authenticated_user_retrieves_correct_info(self):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {self.access}")
-        response = self.client.get(reverse('user:me'))
+        response = self.client.get(reverse('accounts:me'))
         self.assertEqual(response.data['phonenumber'], '09101010101')
-        self.assertEqual(response.data['name'], 'Test Name')
+        self.assertEqual(response.data['first_name'], 'Test Name')
 
     def test_unauthenticated_user_cant_edit_user_detail(self):
-        response = self.client.put(reverse('user:me'), data= self.payload)
+        response = self.client.put(reverse('accounts:me'), data= self.payload)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
     
     def test_authenticated_user_can_edit_user_detail(self):
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {self.access}")
         response = self.client.patch(
-            reverse('user:me'),
+            reverse('accounts:me'),
             data={
                 'phonenumber': '09101010101',
                 'password' : 'alteredPass123',
