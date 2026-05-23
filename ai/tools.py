@@ -1,7 +1,7 @@
 import requests
 from RAG import rag_utils
 from config import gooya_base_url, gooya_api_base_url
-from types import PropertySearchRequestParams
+from param_types import PropertySearchRequestParams
 
 def search_properties(request_params: PropertySearchRequestParams) -> dict:
     """
@@ -9,15 +9,15 @@ def search_properties(request_params: PropertySearchRequestParams) -> dict:
     any interest in finding, viewing, or searching for specific real estate listings, 
     apartments, or houses. This is the main tool for your task.
     """
-    searching_url = gooya_base_url + 'api/search/properties/'
-
+    searching_url = gooya_api_base_url + 'api/search/properties/'
+    print(searching_url)
     # Remove None values
     query_params = request_params.model_dump(exclude_none=True)
-    response = requests.get(searching_url, params=query_params, verify=False)
+    response = requests.get(searching_url, params=query_params)
     response.raise_for_status()
     results = response.json()['results']
     for result in results:
-        result['url'] = gooya_api_base_url+ f"properties/{result['slug']}"
+        result['url'] = gooya_base_url+ f"properties/{result['slug']}"
     return results
 
 def retrieve_context(userInput: str) -> str:
