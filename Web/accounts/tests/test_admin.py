@@ -22,7 +22,7 @@ class AdminSiteTest(TestCase):
         )
 
     def test_user_list(self):
-        url = reverse('admin:accounts_user_changelist')
+        url = reverse('admin:Accounts_user_changelist')
         response = self.client.get(url)
 
         self.assertContains(response, self.user.first_name)
@@ -31,13 +31,13 @@ class AdminSiteTest(TestCase):
 
     def test_edit_user_page(self):
         # reverse('admin:appName_user_change')
-        url = reverse('admin:accounts_user_change', args=[self.user.id])
+        url = reverse('admin:Accounts_user_change', args=[self.user.id])
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)
     
     def test_create_user_page(self):
-        url = reverse('admin:accounts_user_add')
+        url = reverse('admin:Accounts_user_add')
         response = self.client.get(url)
 
         self.assertEqual(response.status_code, 200)

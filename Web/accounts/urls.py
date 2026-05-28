@@ -1,11 +1,11 @@
 from django.urls import path
-from accounts.api import views
+from Accounts.api import views
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
 )
 
-app_name = 'accounts'
+app_name = 'Accounts'
 
 urlpatterns = [
     path('create/', views.CreateUserView.as_view(), name='create'),

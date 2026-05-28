@@ -2,7 +2,7 @@ import secrets
 import redis
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from accounts.services.exceptions import RateLimitExceeded
+from Accounts.services.exceptions import RateLimitExceeded
 
 redis_client = redis.Redis(
     host='redis',
