@@ -3,9 +3,10 @@ from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APIClient
 from rest_framework import status
-from job.models import Job
 
-JOB_LIST_URL = reverse("job:list")
+from Job.models import Job
+
+JOB_LIST_URL = reverse("Job:list")
 
 def create_user(**params):
     return get_user_model().objects.create_user(**params)
@@ -19,7 +20,7 @@ def create_superuser(**params):
 
 def get_access_token(client, phone, password):
     response = client.post(
-        reverse("accounts:token_obtain_pair"),
+        reverse("Accounts:token_obtain_pair"),
         data={"phonenumber": phone, "password": password},
         format="json",
     )
@@ -55,7 +56,7 @@ class PrivateJobApiTests(TestCase):
             "is_active": True,
         }
 
-        cls.MANAGE_JOB_URL = reverse("job:job", args=[cls.job.id])
+        cls.MANAGE_JOB_URL = reverse("Job:job", args=[cls.job.id])
 
     def setUp(self):
         self.client = APIClient()

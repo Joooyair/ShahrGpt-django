@@ -4,7 +4,7 @@ from django.contrib.auth.models import(
     BaseUserManager,
     PermissionsMixin
 )
-from job.models import Job
+from Job.models import Job
 
 class UserManager(BaseUserManager):
     def create_user(self,phonenumber, password=None,**extra_fields):

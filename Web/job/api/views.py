@@ -1,8 +1,9 @@
-from job.api.serializers import JobSerializer
 from rest_framework import generics
 from rest_framework.permissions import IsAdminUser
 from drf_spectacular.utils import extend_schema, OpenApiExample
-from job.models import Job
+
+from Job.api.serializers import JobSerializer
+from Job.models import Job
 
 @extend_schema(
     examples=[

@@ -1,5 +1,5 @@
 from django.test import TestCase
-from job.models import Job
+from Job.models import Job
 
 
 class JobModelTests(TestCase):
