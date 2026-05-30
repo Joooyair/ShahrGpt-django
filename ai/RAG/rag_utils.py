@@ -1,4 +1,4 @@
-from RAG.services import getEmbedding, similaritySearch
+from .services import getEmbedding, similaritySearch
 
 def fetch_related_context(userInput:str) -> list[dict[str, str]]:
     embeddedInput = getEmbedding(userInput)

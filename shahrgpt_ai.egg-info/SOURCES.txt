@@ -1,0 +1,15 @@
+pyproject.toml
+ai/__init__.py
+ai/config.py
+ai/factory.py
+ai/melk_agent_script.py
+ai/param_types.py
+ai/tools.py
+ai/RAG/embed_script.py
+ai/RAG/ollamaApi.py
+ai/RAG/rag_utils.py
+ai/RAG/services.py
+shahrgpt_ai.egg-info/PKG-INFO
+shahrgpt_ai.egg-info/SOURCES.txt
+shahrgpt_ai.egg-info/dependency_links.txt
+shahrgpt_ai.egg-info/top_level.txt

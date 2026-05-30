@@ -1,5 +1,5 @@
-from factory import create_agent
-from config import AI_MODEL_URL
+from .factory import create_agent
+from .config import AI_MODEL_URL
 import os
 import asyncio
 

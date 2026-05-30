@@ -1,5 +1,5 @@
 import requests
-from Ai.agents.RAG.rag_utils import fetch_related_context
+from .rag_utils import fetch_related_context
 
 baseUrl = "http://127.0.0.1:11434"
 systemPromptPath = r'Ai\RAG\Data.Json'

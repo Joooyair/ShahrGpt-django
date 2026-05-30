@@ -1,7 +1,7 @@
 import requests
-from RAG import rag_utils
-from config import gooya_base_url, gooya_api_base_url
-from param_types import PropertySearchRequestParams
+from .RAG import rag_utils
+from .config import gooya_base_url, gooya_api_base_url
+from .param_types import PropertySearchRequestParams
 
 def search_properties(request_params: PropertySearchRequestParams) -> dict:
     """
