@@ -1,20 +1,16 @@
 from .factory import create_agent
-from .config import AI_MODEL_URL
+from .config import GAP_GPT_URL
 import os
 import asyncio
 
-api_key = os.getenv("AGENT_API_KEY")
+api_key = os.getenv("GAP_GPT_API_KEY")
 
 agent = create_agent(
-    ai_model_url= AI_MODEL_URL,
+    ai_model_url= GAP_GPT_URL,
     api_key= api_key,
     model_name= "gpt-5-nano"
 )
-# result = agent.run_sync(
-#     "با همین اطلاعاتی ک بهت دادم سرپ کن و سوال نپرس. آپارتمان یک خوابه زیر ۵ میلیارد با پارکینگ میخوام",
-# )
 
-# print(result.output)
 user_input = "با همین اطلاعاتی ک بهت دادم سرپ کن و سوال نپرس. آپارتمان یک خوابه زیر ۵ میلیارد با پارکینگ میخوام"
 
 async def handle_request(user_input):
@@ -24,7 +20,8 @@ async def handle_request(user_input):
 
 async def main():
     result = await handle_request(user_input)
-    print(result)
+    json_str = [item.model_dump_json() for item in result]
+    print(json_str)
 
 # 4. This tells Python to start the event loop and run your async function
 if __name__ == "__main__":

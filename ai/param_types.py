@@ -2,6 +2,9 @@ from pydantic import BaseModel, Field
 from typing import Optional
 
 class PropertySearchResponseParams(BaseModel):
+    explanation: str = Field(
+        description="توضیحات مربوط به درخواست کاربر و به زبان خودت اینجا برگردان"
+    )
     price: Optional[str] = Field(
         None,
         description="به صورت 'قیمت:' برگردان"

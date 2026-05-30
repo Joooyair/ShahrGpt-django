@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     'drf_spectacular_sidecar',
     'Accounts',
     'Job',
+    'agent',
 ]
 
 MIDDLEWARE = [
@@ -121,6 +122,9 @@ SPECTACULAR_SETTINGS = {
     "SWAGGER_UI_DIST": "SIDECAR",
     "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
     "REDOC_DIST": "SIDECAR",
+    "POSTPROCESSING_HOOKS": [
+        "Configuration.schema_hooks.add_agent_async_view",
+    ],
 }
 
 from datetime import timedelta
