@@ -2,12 +2,16 @@ from pydantic import BaseModel, Field
 from typing import Optional, Literal
 
 #response params
+class RetrievedContext(BaseModel):
+    contexts: list[str]
+    ready_for_final_answer: bool = True
+
 class NormalResponse(BaseModel):
     """use this reponse format when user asks question that does not require property listing"""
     explanation: str = Field(
         description="توضیحات کامل جواب کاربر را اینجا برگردان"
     )
-
+    
 class PropertySearchResponseParams(BaseModel):
     """use this response format only when you wanna return a list of property to user"""
     explanation: str = Field(

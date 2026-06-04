@@ -2,7 +2,7 @@ import requests
 from ai.RAG.rag_services import similaritySearch
 from ai.embedding import embedding_services
 from config import gooya_base_url, gooya_api_base_url
-from ai.agent_factory.param_types import PropertySearchRequestParams, ContextNameParams
+from ai.agent_factory.param_types import PropertySearchRequestParams, ContextNameParams, RetrievedContext
 
 def search_properties(request_params: PropertySearchRequestParams) -> dict:
     """
@@ -21,7 +21,7 @@ def search_properties(request_params: PropertySearchRequestParams) -> dict:
         result['url'] = gooya_base_url+ f"properties/{result['slug']}"
     return results
 
-def retrieve_context(userInput: str, context_name: ContextNameParams) -> str:
+def retrieve_context(userInput: str, context_name: ContextNameParams) -> RetrievedContext:
     """
     Secondary tool. ONLY use this if the user asks a general question about 
     the rules, laws, or company information that is NOT related to 
@@ -36,4 +36,7 @@ def retrieve_context(userInput: str, context_name: ContextNameParams) -> str:
         vector=embeddedInput,
         limit=2
     )
-    return str(result)
+    if not result:
+        return "No relevant FAQ context found."
+
+    return "\n".join(result)

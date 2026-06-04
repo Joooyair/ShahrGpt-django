@@ -1,7 +1,6 @@
 import requests
 
-from ai.config import embeddingUrl, qdrantUrl
-
+from ai.config import qdrantUrl
 
 def similaritySearch(collection_name, vector: list[float], limit: int):
 
