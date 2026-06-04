@@ -2,13 +2,18 @@ import requests
 from ai.RAG.rag_services import similaritySearch
 from ai.embedding import embedding_services
 from config import gooya_base_url, gooya_api_base_url
-from ai.agent_factory.param_types import PropertySearchRequestParams, ContextNameParams
+from ai.agent_factory.param_types import PropertySearchRequestParams,ContextNameParams, PropertySearchResponseParams
 
-def search_properties(request_params: PropertySearchRequestParams) -> dict:
+def search_properties(request_params: PropertySearchRequestParams) -> list[PropertySearchResponseParams]:
     """
     Primary tool for property inquiries. Use this whenever the user expresses 
     any interest in finding, viewing, or searching for specific real estate listings, 
     apartments, or houses. This is the main tool for your task.
+    IMPORTANT:
+    - Call this tool ONLY ONCE per user request.
+    - The results returned are already complete.
+    - Do NOT call the tool again with the same parameters.
+    - After receiving results, return them directly as the final answer.
     """
     searching_url = gooya_api_base_url + 'api/search/properties/'
     print(searching_url)
@@ -16,10 +21,30 @@ def search_properties(request_params: PropertySearchRequestParams) -> dict:
     query_params = request_params.model_dump(exclude_none=True)
     response = requests.get(searching_url, params=query_params)
     response.raise_for_status()
-    results = response.json()['results']
-    for result in results:
-        result['url'] = gooya_base_url+ f"properties/{result['slug']}"
-    return results
+
+    api_results = response.json()["results"]
+
+    properties = []
+
+    for r in api_results:
+
+        property_item = PropertySearchResponseParams(
+            explanation=r["title"],
+            price=str(r["price"]),
+            measure=float(r["measure"]),
+            rooms=r["rooms"],
+            floor=None,
+            location=r["location"],
+            facilities="پارکینگ، انباری، آسانسور",
+            agent=r["agent"]["full_name"] if r["agent"] else None,
+            agent_phonenumber=r["agent"]["phone"] if r["agent"] else None,
+            summary=r["title"],
+            property_url=gooya_base_url + f"properties/{r['slug']}"
+        )
+
+        properties.append(property_item)
+
+    return properties
 
 def retrieve_context(userInput: str, context_name: ContextNameParams) -> str:
     """

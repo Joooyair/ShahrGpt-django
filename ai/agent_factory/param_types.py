@@ -149,8 +149,8 @@ class PropertySearchRequestParams(BaseModel):
     )
 
     page_size: Optional[int] = Field(
-        20,
-        description="تعداد نتایج در هر صفحه (حداکثر 100)"
+        5,
+        description="تعداد نتایج در هر صفحه (حداکثر 10)"
     )
 
     sort_by: Optional[str] = Field(
