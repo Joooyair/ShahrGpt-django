@@ -9,11 +9,11 @@ api_key = os.getenv("GAP_GPT_API_KEY")
 agent = create_agent(
     ai_model_url= GAP_GPT_URL,
     api_key= api_key,
-    model_name= "gpt-5-nano"
+    model_name= "gpt-4.1-nano"
 )
 
-user_input = "با همین اطلاعاتی ک بهت دادم سرپ کن و سوال نپرس. آپارتمان یک خوابه زیر ۵ میلیارد با پارکینگ میخوام"
-# user_input = "در صورت نیاز به راهنمایی بیشتر چه کنم؟"
+# user_input = "با همین اطلاعاتی ک بهت دادم سرپ کن و سوال نپرس. آپارتمان یک خوابه زیر ۵ میلیارد با پارکینگ میخوام"
+user_input = "گویا چیست؟"
 async def handle_request(user_input):
 
     result = await agent.run(user_input)

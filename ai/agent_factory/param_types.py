@@ -58,7 +58,9 @@ class PropertySearchResponseParams(BaseModel):
         description= "url ملک مربوطه"
     )
 
-
+class RetrievedContext(BaseModel):
+    contexts: list[str]
+    done: bool = True
 
 # request params
 class PropertySearchRequestParams(BaseModel):

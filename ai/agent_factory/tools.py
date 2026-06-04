@@ -2,7 +2,11 @@ import requests
 from ai.RAG.rag_services import similaritySearch
 from ai.embedding import embedding_services
 from config import gooya_base_url, gooya_api_base_url
-from ai.agent_factory.param_types import PropertySearchRequestParams,ContextNameParams, PropertySearchResponseParams
+from ai.agent_factory.param_types import (
+    PropertySearchRequestParams,
+    ContextNameParams,
+    PropertySearchResponseParams,
+    RetrievedContext)
 
 def search_properties(request_params: PropertySearchRequestParams) -> list[PropertySearchResponseParams]:
     """
@@ -46,13 +50,19 @@ def search_properties(request_params: PropertySearchRequestParams) -> list[Prope
 
     return properties
 
-def retrieve_context(userInput: str, context_name: ContextNameParams) -> str:
+def retrieve_context(userInput: str, context_name: ContextNameParams) -> RetrievedContext:
     """
     Secondary tool. ONLY use this if the user asks a general question about 
     the rules, laws, or company information that is NOT related to 
     finding a specific property. Do not use this to search for listings.
     Do NOT call this tool repeatedly.
     After receiving the result, you MUST produce the final answer.
+
+    Rules:
+    - Call this tool at most once.
+    - The returned text already contains all relevant context.
+    - After receiving the result, answer the user directly.
+    - Never call this tool again for the same question.
     """
     print('called retrieve_context')
     embeddedInput = embedding_services.getEmbedding(userInput)
@@ -63,5 +73,4 @@ def retrieve_context(userInput: str, context_name: ContextNameParams) -> str:
     )
     if not results:
         return "No relevant FAQ context found."
-
-    return "\n".join(results)
+    return RetrievedContext(contexts=results)
