@@ -1,17 +1,25 @@
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import Optional, Literal
+
+#response params
+class NormalResponse(BaseModel):
+    """use this reponse format when user asks question that does not require property listing"""
+    explanation: str = Field(
+        description="توضیحات کامل جواب کاربر را اینجا برگردان"
+    )
 
 class PropertySearchResponseParams(BaseModel):
+    """use this response format only when you wanna return a list of property to user"""
     explanation: str = Field(
         description="توضیحات مربوط به درخواست کاربر و به زبان خودت اینجا برگردان"
     )
     price: Optional[str] = Field(
         None,
-        description="به صورت 'قیمت:' برگردان"
+        description= "قیمت ملک"
     )
 
     measure: Optional[float] = Field(
-        description= "به صورت 'متراژ ملک' برگردان"
+        description= "متراژ ملک"
     )
 
 
@@ -50,6 +58,9 @@ class PropertySearchResponseParams(BaseModel):
         description= "url ملک مربوطه"
     )
 
+
+
+# request params
 class PropertySearchRequestParams(BaseModel):
 
     q: Optional[str] = Field(
@@ -146,3 +157,6 @@ class PropertySearchRequestParams(BaseModel):
         "-created_at",
         description="نحوه مرتب‌سازی نتایج: created_at, -created_at, price, -price, measure, -measure, _score"
     )
+
+class ContextNameParams(BaseModel):
+    collection_name: Literal["FAQ"]

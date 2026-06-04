@@ -1,7 +1,8 @@
 import requests
-from .RAG import rag_utils
-from .config import gooya_base_url, gooya_api_base_url
-from .param_types import PropertySearchRequestParams
+from ai.RAG.rag_services import similaritySearch
+from ai.embedding import embedding_services
+from config import gooya_base_url, gooya_api_base_url
+from ai.agent_factory.param_types import PropertySearchRequestParams, ContextNameParams
 
 def search_properties(request_params: PropertySearchRequestParams) -> dict:
     """
@@ -20,11 +21,19 @@ def search_properties(request_params: PropertySearchRequestParams) -> dict:
         result['url'] = gooya_base_url+ f"properties/{result['slug']}"
     return results
 
-def retrieve_context(userInput: str) -> str:
+def retrieve_context(userInput: str, context_name: ContextNameParams) -> str:
     """
     Secondary tool. ONLY use this if the user asks a general question about 
     the rules, laws, or company information that is NOT related to 
     finding a specific property. Do not use this to search for listings.
+    Do NOT call this tool repeatedly.
+    After receiving the result, you MUST produce the final answer.
     """
-    result = rag_utils.fetch_related_context(userInput)
+    print('called retrieve_context')
+    embeddedInput = embedding_services.getEmbedding(userInput)
+    result = similaritySearch(
+        collection_name=context_name.collection_name,
+        vector=embeddedInput,
+        limit=2
+    )
     return str(result)
