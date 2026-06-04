@@ -12,8 +12,8 @@ agent = create_agent(
     model_name= "gpt-5-nano"
 )
 
-# user_input = "با همین اطلاعاتی ک بهت دادم سرپ کن و سوال نپرس. آپارتمان یک خوابه زیر ۵ میلیارد با پارکینگ میخوام"
-user_input = "در صورت نیاز به راهنمایی بیشتر چه کنم؟"
+user_input = "با همین اطلاعاتی ک بهت دادم سرپ کن و سوال نپرس. آپارتمان یک خوابه زیر ۵ میلیارد با پارکینگ میخوام"
+# user_input = "در صورت نیاز به راهنمایی بیشتر چه کنم؟"
 async def handle_request(user_input):
 
     result = await agent.run(user_input)
