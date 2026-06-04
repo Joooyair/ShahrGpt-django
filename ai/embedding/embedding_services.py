@@ -12,11 +12,17 @@ def getEmbedding(text)-> list[float]:
     }
 
     response = requests.post(
-        url=f"{embeddingUrl}/api/embeddings",
-        json=embed_body
-    )
+            url=f"{embeddingUrl}/api/embeddings",
+            json=embed_body
+        )
     response_json = response.json()
-    vector = response_json['embedding']
+    try:
+        vector = response_json['embedding']
+        
+    except:
+        print(response_json)
+        return
+    
     return vector
 
 def insertDataPointsFromFile(collection_name, FilePath):

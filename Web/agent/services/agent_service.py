@@ -1,4 +1,4 @@
-from ai.factory import create_agent
+from ai.agent_factory.factory import create_agent
 from ai.config import GAP_GPT_URL
 
 import os
