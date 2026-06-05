@@ -35,12 +35,12 @@ def insertDataPointsFromFile(collection_name, FilePath):
     point_count = 0
     points_list = []
     for item in data:
-        text = f"""
-        Topic: {item['topic']}
-        Question: {item['question']}
-        Answer: {item['answer']}
-        Keywords: {", ".join(item['keywords'])}
-        """
+        text = (
+            f"{item['question']}\n"
+            f"{item['answer']}\n"
+            f"کلیدواژه‌ها: {', '.join(item['keywords'])}"
+        )
+
         vector = getEmbedding(text)
 
         points_list.append({
