@@ -15,9 +15,8 @@ def search_properties(request_params: PropertySearchRequestParams) -> list[Prope
     apartments, or houses. This is the main tool for your task.
     IMPORTANT:
     - Call this tool ONLY ONCE per user request.
-    - The results returned are already complete.
     - Do NOT call the tool again with the same parameters.
-    - After receiving results, return them directly as the final answer.
+    - After recieving the result of this tool, you must fill in the response field "follow_up_question" yourself
     """
     searching_url = gooya_api_base_url + 'api/search/properties/'
     print(searching_url)
@@ -33,7 +32,7 @@ def search_properties(request_params: PropertySearchRequestParams) -> list[Prope
     for r in api_results:
 
         property_item = PropertySearchResponseParams(
-            explanation=r["title"],
+            title = r["title"],
             price=str(r["price"]),
             measure=float(r["measure"]),
             rooms=r["rooms"],
@@ -43,7 +42,7 @@ def search_properties(request_params: PropertySearchRequestParams) -> list[Prope
             agent=r["agent"]["full_name"] if r["agent"] else None,
             agent_phonenumber=r["agent"]["phone"] if r["agent"] else None,
             summary=r["title"],
-            property_url=gooya_base_url + f"properties/{r['slug']}"
+            property_url=gooya_base_url + f"properties/{r['slug']}",
         )
 
         properties.append(property_item)

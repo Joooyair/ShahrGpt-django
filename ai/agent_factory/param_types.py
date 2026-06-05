@@ -10,9 +10,11 @@ class NormalResponse(BaseModel):
 
 class PropertySearchResponseParams(BaseModel):
     """use this response format only when you wanna return a list of property to user"""
-    explanation: str = Field(
-        description="توضیحات مربوط به درخواست کاربر و به زبان خودت اینجا برگردان"
+
+    title : str = Field(
+        description= "عنوان ملک"
     )
+
     price: Optional[str] = Field(
         None,
         description= "قیمت ملک"
@@ -21,7 +23,6 @@ class PropertySearchResponseParams(BaseModel):
     measure: Optional[float] = Field(
         description= "متراژ ملک"
     )
-
 
     rooms: Optional[int] = Field(
         description=  "تعداد اتاق خواب ها"
@@ -56,6 +57,14 @@ class PropertySearchResponseParams(BaseModel):
 
     property_url: str = Field(
         description= "url ملک مربوطه"
+    )
+    
+
+class PropertySearchFinalResponse(BaseModel):
+    properties: list[PropertySearchResponseParams]
+    follow_up_question: Optional[str] = Field(
+        default=None,
+        description="سوالاتی که از کاربر میتوان درباره ویژگی های ملک های موردنظر پرسید تا سرچ دقیقتری انجام داد"
     )
 
 class RetrievedContext(BaseModel):
