@@ -8,7 +8,10 @@ from agent.services import agent_service
 
 AGENT_TIMEOUT_SECONDS = 30
 
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
 
+@method_decorator(csrf_exempt, name='dispatch')
 class GetAgentResponseView(View):
     async def post(self, request, *args, **kwargs):
         try:

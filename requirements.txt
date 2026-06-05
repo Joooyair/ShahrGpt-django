@@ -7,3 +7,4 @@ redis
 kavenegar
 psycopg[binary]
 pydantic-ai
+django-cors-headers

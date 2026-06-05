@@ -69,8 +69,10 @@ def retrieve_context(userInput: str, context_name: ContextNameParams) -> Retriev
     results = similaritySearch(
         collection_name=context_name.collection_name,
         vector=embeddedInput,
-        limit=2
+        limit=4
     )
     if not results:
         return "No relevant FAQ context found."
+    
+    print(results)
     return RetrievedContext(contexts=results)

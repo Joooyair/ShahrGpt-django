@@ -9,8 +9,9 @@ api_key = os.getenv("GAP_GPT_API_KEY")
 _agent = create_agent(
     ai_model_url=GAP_GPT_URL,
     api_key=api_key,
-    model_name="gpt-4o-mini"
+    model_name="gpt-5.1"
 )
+# "gpt-5.1"
 
 async def get_agent_response(user_input: str):
     """
