@@ -62,7 +62,7 @@ class PropertySearchResponseParams(BaseModel):
 
 class PropertySearchFinalResponse(BaseModel):
     properties: list[PropertySearchResponseParams]
-    follow_up_question: Optional[str] = Field(
+    explanation: Optional[str] = Field(
         default=None,
         description="سوالاتی که از کاربر میتوان درباره ویژگی های ملک های موردنظر پرسید تا سرچ دقیقتری انجام داد"
     )

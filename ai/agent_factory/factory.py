@@ -4,7 +4,7 @@ from pydantic_ai.providers.openai import OpenAIProvider
 
 from ai.agent_factory.tools import search_properties, retrieve_context
 from ai.agent_factory.param_types import PropertySearchResponseParams, NormalResponse, PropertySearchFinalResponse
-from config import system_prompt_path, business_context_path
+from ai.config import system_prompt_path, business_context_path
 
 from typing import Union
 

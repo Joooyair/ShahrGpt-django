@@ -1,7 +1,7 @@
 import requests
 from ai.RAG.rag_services import similaritySearch
 from ai.embedding import embedding_services
-from config import gooya_base_url, gooya_api_base_url
+from ai.config import gooya_base_url, gooya_api_base_url
 from ai.agent_factory.param_types import (
     PropertySearchRequestParams,
     ContextNameParams,
