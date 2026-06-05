@@ -33,6 +33,7 @@ def search_properties(request_params: PropertySearchRequestParams) -> list[Prope
 
         property_item = PropertySearchResponseParams(
             title = r["title"],
+            image_url= r['images'][0]['image'], # 'images': [{'id': 3264, 'image': 'https://c748821.parspack.net/c748821/....'
             price=str(r["price"]),
             measure=float(r["measure"]),
             rooms=r["rooms"],

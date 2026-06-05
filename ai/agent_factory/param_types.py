@@ -15,6 +15,10 @@ class PropertySearchResponseParams(BaseModel):
         description= "عنوان ملک"
     )
 
+    image_url: str = Field(
+        description= "آدرس عکس برای نمایش در فرانت"
+    )
+
     price: Optional[str] = Field(
         None,
         description= "قیمت ملک"
