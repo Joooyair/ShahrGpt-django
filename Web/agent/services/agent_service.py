@@ -9,7 +9,7 @@ api_key = os.getenv("GAP_GPT_API_KEY")
 _agent = create_agent(
     ai_model_url=GAP_GPT_URL,
     api_key=api_key,
-    model_name="gpt-5-nano"
+    model_name="gpt-4o-mini"
 )
 
 async def get_agent_response(user_input: str):
@@ -17,6 +17,7 @@ async def get_agent_response(user_input: str):
     This is the async function Django view will await.
     """
     result = await _agent.run(user_input)
-    json_str = [item.model_dump() for item in result.output]
+    
+    output = result.output
 
-    return json_str
+    return output.model_dump()
