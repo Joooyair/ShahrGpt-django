@@ -11,9 +11,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-h5p@@4fcz=r=76f5-+n9o1$sy-4029ta)y)30zfx%*yeb$ax43'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+import os
 
-ALLOWED_HOSTS = []
+if os.environ.get('DJANGO_DEBUG_FALSE'):
+    ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+    print('Debug is set to: False')
+    DEBUG = False
+
+else:
+    ALLOWED_HOSTS = []
+    print('Debug is set to: True')
+    DEBUG = True
 
 
 # Application definition
@@ -38,6 +46,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -121,7 +130,10 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
+
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
 AUTH_USER_MODEL = 'Accounts.User'
 
 # LANGUAGE_CODE = 'fa'

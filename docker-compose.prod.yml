@@ -1,0 +1,69 @@
+services:
+  django:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - "8020:8020"
+    working_dir: /ShahrGpt/
+    
+    command: uvicorn Configuration.asgi:application --host 0.0.0.0 --port 8020
+    environment:
+      # web-layer
+      - PYTHONPATH=/ShahrGpt/Web 
+      - DJANGO_DEBUG_FALSE=true
+      - DJANGO_SECRET_KEY= ${DJANGO_SECRET_KEY}
+      # ai layer
+      - GAP_GPT_API_KEY=${GAP_GPT_API_KEY}
+      - EMBEDDING_URL=http://ollama:11434
+      - QDRANT_URL=http://qdrant:6333
+      # db
+      - DB_HOST=postgres
+      - DB_NAME=proddb
+      - DB_USER=${DB_USER}
+      - DB_PASSWORD=${DB_PASSWORD}
+    depends_on:
+      - redis
+      - postgres
+      - qdrant
+      - ollama
+
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    volumes: 
+      - postgres_prod_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_DB=proddb
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: always
+    volumes:
+      - ollama_prod_data:/root/.ollama
+    entrypoint: >
+      /bin/sh -c "
+      ollama serve & 
+      sleep 5;
+      ollama pull embeddinggemma;
+      wait"
+
+  qdrant:
+    image: qdrant/qdrant
+    restart: always
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_prod_storage:/qdrant/storage
+
+  redis:
+    image: redis:7-alpine
+    restart: always
+
+volumes:
+  postgres_prod_data:
+  qdrant_prod_storage:
+  ollama_prod_data:
