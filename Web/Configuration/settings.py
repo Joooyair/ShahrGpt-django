@@ -8,18 +8,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-h5p@@4fcz=r=76f5-+n9o1$sy-4029ta)y)30zfx%*yeb$ax43'
 
 # SECURITY WARNING: don't run with debug turned on in production!
 import os
 
 if os.environ.get('DJANGO_DEBUG_FALSE'):
     ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+    SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
     print('Debug is set to: False')
     DEBUG = False
 
 else:
     ALLOWED_HOSTS = []
+    SECRET_KEY = 'django-insecure-h5p@@4fcz=r=76f5-+n9o1$sy-4029ta)y)30zfx%*yeb$ax43'
     print('Debug is set to: True')
     DEBUG = True
 
@@ -60,10 +61,18 @@ ROOT_URLCONF = 'Configuration.urls'
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+
+    "http://localhost:8030",
+    "http://127.0.0.1:8030",
 ]
+
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:3000",
-    "http://127.0.0.1:3000",]
+    "http://127.0.0.1:3000",
+    
+    "http://localhost:8030",
+    "http://127.0.0.1:8030",
+]
 CORS_ALLOW_CREDENTIALS = True
 
 
