@@ -13,7 +13,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 import os
 
 if os.environ.get('DJANGO_DEBUG_FALSE'):
-    ALLOWED_HOSTS = ["127.0.0.1", "localhost"]
+    ALLOWED_HOSTS = ["127.0.0.1", "localhost", "shahrgpt.goooya.ir",]
     SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
     print('Debug is set to: False')
     DEBUG = False
@@ -65,7 +65,8 @@ CORS_ALLOWED_ORIGINS = [
     "http://localhost:8030",
     "http://127.0.0.1:8030",
 
-    "https://goooya.ir"
+    "https://goooya.ir",
+    "https://shahrgpt.goooya.ir",
 ]
 
 CSRF_TRUSTED_ORIGINS = [
@@ -75,7 +76,8 @@ CSRF_TRUSTED_ORIGINS = [
     "http://localhost:8030",
     "http://127.0.0.1:8030",
     
-    "https://goooya.ir"
+    "https://goooya.ir",
+    "https://shahrgpt.goooya.ir",
 ]
 CORS_ALLOW_CREDENTIALS = True
 
