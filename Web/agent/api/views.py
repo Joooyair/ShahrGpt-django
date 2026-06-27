@@ -1,21 +1,29 @@
-import json
 import asyncio
-from django.http import JsonResponse
+import json
+import logging
+from django.http import HttpResponse, JsonResponse
 from django.views import View
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import csrf_exempt
 
 from agent.services import agent_service
 
-
+logger = logging.getLogger(__name__)
 AGENT_TIMEOUT_SECONDS = 30
 
-from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import csrf_exempt
+async def async_json_response(data, status=200, json_dumps_params=None):
+    if json_dumps_params is None:
+        json_dumps_params = {"ensure_ascii": False}
+        
+    content = await asyncio.to_thread(json.dumps, data, **json_dumps_params)
+    return HttpResponse(content, content_type="application/json", status=status)
+
 
 @method_decorator(csrf_exempt, name='dispatch')
 class GetAgentResponseView(View):
     async def post(self, request, *args, **kwargs):
         try:
-            body = json.loads(request.body)
+            body = await asyncio.to_thread(json.loads, request.body)
         except json.JSONDecodeError:
             return JsonResponse({"detail": "Invalid JSON"}, status=400)
 
@@ -30,40 +38,29 @@ class GetAgentResponseView(View):
                 timeout=AGENT_TIMEOUT_SECONDS
             )
 
-            return JsonResponse(
-                agent_response,
-                safe=False,
-                json_dumps_params={"ensure_ascii": False}
-            )
+            # Made non-blocking
+            return await async_json_response(agent_response, status=200)
 
         except asyncio.TimeoutError:
-            # Agent took too long (LLM stall, tool loop, slow API)
-            return JsonResponse(
-                {
-                    "error": "timeout",
-                    "message": "درخواست شما بیش از حد معمول طول کشید. لطفا چند لحظه دیگر تلاش کنید. "
-                },
-                status=504
-            )
+            # Made non-blocking
+            return await async_json_response({
+                "error": "timeout",
+                "message": "درخواست شما بیش از حد معمول طول کشید. لطفا چند لحظه دیگر تلاش کنید. "
+            }, status=504)
 
         except asyncio.CancelledError:
-            # Client disconnected mid-request
-            return JsonResponse(
-                {
-                    "error": "cancelled",
-                    "message": "Request was cancelled."
-                },
-                status=499
-            )
+            # Made non-blocking
+            return await async_json_response({
+                "error": "cancelled",
+                "message": "Request was cancelled."
+            }, status=499)
 
         except Exception as e:
-            print(e)
-            import traceback
-            traceback.print_exc()
-            return JsonResponse(
-                {
-                    "error": "agent_failure",
-                    "message": "در پردازش درخواست شما مشکلی پیش آمد. لطفا بعدا تلاش کنید"
-                },
-                status=500
-            )
+            # Removed the blocking print(e) statement entirely
+            await asyncio.to_thread(logger.error, "An error occurred in the agent view", exc_info=e)
+            
+            # Made non-blocking
+            return await async_json_response({
+                "error": "agent_failure",
+                "message": "در پردازش درخواست شما مشکلی پیش آمد. لطفا بعدا تلاش کنید"
+            }, status=500)
