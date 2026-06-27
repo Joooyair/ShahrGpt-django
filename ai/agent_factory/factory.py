@@ -8,13 +8,20 @@ from ai.config import system_prompt_path, business_context_path
 
 from typing import Union
 
+import os
+
+api_key = os.getenv("GAP_GPT_API_KEY")
+
 with open(system_prompt_path, 'r', encoding='utf-8') as file:
     systemPrompt = file.read()   
 
 with open(business_context_path, 'r', encoding='utf-8') as file:
     businessContext = file.read()
 
-def create_agent(ai_model_url:str, api_key:str, model_name:str) -> Agent:
+def create_agent(model_name:str, ai_model_url:str, api_key:str | None = None) -> Agent:
+    if api_key==None:
+        api_key = os.getenv("GAP_GPT_API_KEY")
+
     provider = OpenAIProvider(
     ai_model_url,
     api_key,
