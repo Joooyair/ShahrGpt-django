@@ -1,7 +1,6 @@
-import requests
 from pydantic_ai import RunContext
 
-from ai.RAG.rag_services import similaritySearch
+from ai.RAG.rag_services import similarity_search
 from ai.embedding import embedding_services
 from ai.config import gooya_base_url, gooya_api_base_url
 from ai.agent_factory.agent_logging import (
@@ -15,10 +14,11 @@ from ai.agent_factory.param_types import (
     ContextNameParams,
     PropertySearchResponseParams,
     PropertySearchSummary,
-    RetrievedContext)
+    RetrievedContext,
+)
 
 
-def search_properties(
+async def search_properties(
     ctx: RunContext[AgentDeps],
     request_params: PropertySearchRequestParams,
 ) -> PropertySearchSummary:
@@ -32,10 +32,11 @@ def search_properties(
     - After receiving the result, respond with NormalResponse containing only explanation.
     - Do NOT repeat listing details in your response; they are sent to the user separately.
     """
-    searching_url = gooya_api_base_url + 'api/search/properties/'
+    searching_url = gooya_api_base_url + "api/search/properties/"
     query_params = request_params.model_dump(exclude_none=True)
     log_property_search_params(query_params)
-    response = requests.get(searching_url, params=query_params)
+
+    response = await ctx.deps.http_client.get(searching_url, params=query_params)
     response.raise_for_status()
 
     api_results = response.json()["results"]
@@ -44,7 +45,7 @@ def search_properties(
     for r in api_results:
         property_item = PropertySearchResponseParams(
             title=r["title"],
-            image_url=r['images'][0]['image'],
+            image_url=r["images"][0]["image"],
             price=str(r["price"]),
             measure=float(r["measure"]),
             rooms=r["rooms"],
@@ -68,10 +69,15 @@ def search_properties(
     log_property_search_result(summary.count, summary.titles)
     return summary
 
-def retrieve_context(userInput: str, context_name: ContextNameParams) -> RetrievedContext:
+
+async def retrieve_context(
+    ctx: RunContext[AgentDeps],
+    userInput: str,
+    context_name: ContextNameParams,
+) -> RetrievedContext:
     """
-    Secondary tool. ONLY use this if the user asks a general question about 
-    the rules, laws, or company information that is NOT related to 
+    Secondary tool. ONLY use this if the user asks a general question about
+    the rules, laws, or company information that is NOT related to
     finding a specific property. Do not use this to search for listings.
     Do NOT call this tool repeatedly.
     After receiving the result, you MUST produce the final answer.
@@ -82,13 +88,20 @@ def retrieve_context(userInput: str, context_name: ContextNameParams) -> Retriev
     - After receiving the result, answer the user directly.
     - Never call this tool again for the same question.
     """
-    embeddedInput = embedding_services.getEmbedding(userInput)
-    results = similaritySearch(
-        collection_name=context_name.collection_name,
-        vector=embeddedInput,
-        limit=3
+    embedded_input = await embedding_services.get_embedding(
+        userInput,
+        ctx.deps.http_client,
     )
-    hit_count = len(results) if results else 0
+    results = []
+    if embedded_input is not None:
+        results = await similarity_search(
+            collection_name=context_name.collection_name,
+            vector=embedded_input,
+            limit=3,
+            client=ctx.deps.http_client,
+        )
+
+    hit_count = len(results)
     log_retrieve_context(userInput, context_name.collection_name, hit_count)
     if not results:
         return "No relevant FAQ context found."

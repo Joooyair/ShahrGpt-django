@@ -2,19 +2,21 @@ import requests
 import json
 import uuid
 
+import httpx
+
 from ai.config import embeddingUrl, qdrantUrl
+
+_EMBED_BODY = {
+    "model": "embeddinggemma",
+}
+
 
 def getEmbedding(text)-> list[float]:
     """"embeds text and returns embeded text as a vector"""
-    embed_body = {
-        "model": "embeddinggemma",
-        "prompt": text
-    }
-
     response = requests.post(
-            url=f"{embeddingUrl}/api/embeddings",
-            json=embed_body
-        )
+        url=f"{embeddingUrl}/api/embeddings",
+        json={**_EMBED_BODY, "prompt": text},
+    )
     response_json = response.json()
     try:
         vector = response_json['embedding']
@@ -24,6 +26,20 @@ def getEmbedding(text)-> list[float]:
         return
     
     return vector
+
+
+async def get_embedding(text: str, client: httpx.AsyncClient) -> list[float] | None:
+    response = await client.post(
+        url=f"{embeddingUrl}/api/embeddings",
+        json={**_EMBED_BODY, "prompt": text},
+    )
+    response.raise_for_status()
+    response_json = response.json()
+    try:
+        return response_json["embedding"]
+    except KeyError:
+        print(response_json)
+        return None
 
 def insertDataPointsFromFile(collection_name, FilePath):
     """Insert data points with embeddings"""

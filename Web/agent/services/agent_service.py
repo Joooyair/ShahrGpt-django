@@ -6,6 +6,7 @@ from ai.agent_factory.agent_logging import (
     log_agent_run_finish,
 )
 from ai.config import GAP_GPT_URL
+from ai.http_client import agent_http_client
 
 from agent.services.history import build_message_history
 
@@ -30,11 +31,12 @@ async def get_agent_response(user_input: str, history: list | None = None):
     """
     message_history = build_message_history(history or [])
     run_kwargs = {"message_history": message_history} if message_history else {}
-    deps = AgentDeps()
 
     log_agent_run_start(user_input, len(message_history) // 2)
 
-    result = await _agent.run(user_input, deps=deps, **run_kwargs)
+    async with agent_http_client() as client:
+        deps = AgentDeps(http_client=client)
+        result = await _agent.run(user_input, deps=deps, **run_kwargs)
 
     log_agent_messages(result)
     payload = build_agent_payload(result.output.model_dump(), deps)

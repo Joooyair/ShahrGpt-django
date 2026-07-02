@@ -7,5 +7,6 @@ redis
 kavenegar
 psycopg[binary]
 pydantic-ai
+httpx
 django-cors-headers
 whitenoise
