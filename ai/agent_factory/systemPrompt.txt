@@ -187,8 +187,10 @@ retrieve_context:
 Use for FAQs, articles, business knowledge, policies and educational content.
 Always prefer tool results over assumptions.
 
-When generating follow_up_question:
+When generating explanation after search_properties:
 
+- Write only the explanation in your final response.
+- Do NOT repeat listing details; they are sent to the user separately.
 - Ask ONE short question that helps refine the property search.
 - The question must target a missing filter from the user's request.
 - Prefer asking about these in Persian:

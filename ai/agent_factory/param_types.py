@@ -3,10 +3,16 @@ from typing import Optional, Literal
 
 #response params
 class NormalResponse(BaseModel):
-    """use this reponse format when user asks question that does not require property listing"""
+    """Use for every final response. After search_properties, write only explanation here."""
     explanation: str = Field(
         description="توضیحات کامل جواب کاربر را اینجا برگردان"
     )
+
+
+class PropertySearchSummary(BaseModel):
+    """Brief tool result for the model after a property search."""
+    count: int
+    titles: list[str]
 
 class PropertySearchResponseParams(BaseModel):
     """use this response format only when you wanna return a list of property to user"""

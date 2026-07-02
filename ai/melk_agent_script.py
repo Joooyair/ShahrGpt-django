@@ -1,4 +1,5 @@
 from ai.agent_factory.factory import create_agent
+from ai.agent_factory.deps import AgentDeps
 from config import GAP_GPT_URL
 import os
 import asyncio
@@ -15,22 +16,22 @@ agent = create_agent(
 user_input = "آپارتمان یک خوابه زیر ۵ میلیارد با پارکینگ میخوام"
 # user_input = "آیا گویا فقط واسطه است؟"
 async def handle_request(user_input):
+    deps = AgentDeps()
+    result = await agent.run(user_input, deps=deps)
+    output = result.output.model_dump()
 
-    result = await agent.run(user_input)
-    return result.output
+    if deps.search_was_called:
+        return {
+            "properties": [p.model_dump() for p in deps.properties],
+            "explanation": output["explanation"],
+        }
+    return output
 
 async def main():
     output = await handle_request(user_input)
 
-    if isinstance(output, list):
-        # Case: PropertySearchResponseParams list
-        json_data = [item.model_dump() for item in output]
-    else:
-        # Case: NormalResponse
-        json_data = output.model_dump()
-
     import json
-    print(json.dumps(json_data, ensure_ascii=False, indent=2))
+    print(json.dumps(output, ensure_ascii=False, indent=2))
 
 if __name__ == "__main__":
     start = time.time()

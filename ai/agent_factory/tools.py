@@ -1,39 +1,44 @@
 import requests
+from pydantic_ai import RunContext
+
 from ai.RAG.rag_services import similaritySearch
 from ai.embedding import embedding_services
 from ai.config import gooya_base_url, gooya_api_base_url
+from ai.agent_factory.deps import AgentDeps
 from ai.agent_factory.param_types import (
     PropertySearchRequestParams,
     ContextNameParams,
     PropertySearchResponseParams,
+    PropertySearchSummary,
     RetrievedContext)
 
-def search_properties(request_params: PropertySearchRequestParams) -> list[PropertySearchResponseParams]:
+
+def search_properties(
+    ctx: RunContext[AgentDeps],
+    request_params: PropertySearchRequestParams,
+) -> PropertySearchSummary:
     """
-    Primary tool for property inquiries. Use this whenever the user expresses 
-    any interest in finding, viewing, or searching for specific real estate listings, 
+    Primary tool for property inquiries. Use this whenever the user expresses
+    any interest in finding, viewing, or searching for specific real estate listings,
     apartments, or houses. This is the main tool for your task.
     IMPORTANT:
     - Call this tool ONLY ONCE per user request.
     - Do NOT call the tool again with the same parameters.
-    - After recieving the result of this tool, you must fill in the response field "follow_up_question" yourself
+    - After receiving the result, respond with NormalResponse containing only explanation.
+    - Do NOT repeat listing details in your response; they are sent to the user separately.
     """
     searching_url = gooya_api_base_url + 'api/search/properties/'
-    print(searching_url)
-    # Remove None values
     query_params = request_params.model_dump(exclude_none=True)
     response = requests.get(searching_url, params=query_params)
     response.raise_for_status()
 
     api_results = response.json()["results"]
-
     properties = []
 
     for r in api_results:
-
         property_item = PropertySearchResponseParams(
-            title = r["title"],
-            image_url= r['images'][0]['image'], # 'images': [{'id': 3264, 'image': 'https://c748821.parspack.net/c748821/....'
+            title=r["title"],
+            image_url=r['images'][0]['image'],
             price=str(r["price"]),
             measure=float(r["measure"]),
             rooms=r["rooms"],
@@ -45,10 +50,16 @@ def search_properties(request_params: PropertySearchRequestParams) -> list[Prope
             summary=r["title"],
             property_url=gooya_base_url + f"properties/{r['slug']}",
         )
-
         properties.append(property_item)
 
-    return properties
+    ctx.deps.search_was_called = True
+    ctx.deps.properties = properties
+
+    summary = PropertySearchSummary(
+        count=len(properties),
+        titles=[p.title for p in properties],
+    )
+    return summary
 
 def retrieve_context(userInput: str, context_name: ContextNameParams) -> RetrievedContext:
     """
@@ -64,7 +75,6 @@ def retrieve_context(userInput: str, context_name: ContextNameParams) -> Retriev
     - After receiving the result, answer the user directly.
     - Never call this tool again for the same question.
     """
-    print('called retrieve_context')
     embeddedInput = embedding_services.getEmbedding(userInput)
     results = similaritySearch(
         collection_name=context_name.collection_name,
@@ -73,6 +83,5 @@ def retrieve_context(userInput: str, context_name: ContextNameParams) -> Retriev
     )
     if not results:
         return "No relevant FAQ context found."
-    
-    print(results)
+
     return RetrievedContext(contexts=results)

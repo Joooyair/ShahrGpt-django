@@ -3,10 +3,9 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from ai.agent_factory.tools import search_properties, retrieve_context
-from ai.agent_factory.param_types import PropertySearchResponseParams, NormalResponse, PropertySearchFinalResponse
+from ai.agent_factory.param_types import NormalResponse
+from ai.agent_factory.deps import AgentDeps
 from ai.config import system_prompt_path, business_context_path
-
-from typing import Union
 
 import os
 
@@ -34,9 +33,10 @@ def create_agent(model_name:str, ai_model_url:str, api_key:str | None = None) ->
 
     agent = Agent(
         model,
-        instructions= [systemPrompt, businessContext],
-        tools= [retrieve_context, search_properties],
-        output_type= Union[PropertySearchFinalResponse, NormalResponse],
+        instructions=[systemPrompt, businessContext],
+        tools=[retrieve_context, search_properties],
+        deps_type=AgentDeps,
+        output_type=NormalResponse,
     )
 
     return agent
