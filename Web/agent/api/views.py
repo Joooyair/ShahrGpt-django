@@ -7,6 +7,7 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 
 from agent.services import agent_service
+from agent.services.history import parse_history
 
 logger = logging.getLogger(__name__)
 AGENT_TIMEOUT_SECONDS = 30
@@ -33,33 +34,34 @@ class GetAgentResponseView(View):
             return JsonResponse({"detail": "user_input is required"}, status=400)
 
         try:
+            history = parse_history(body.get("history"))
+        except ValueError as e:
+            return JsonResponse({"detail": str(e)}, status=400)
+
+        try:
             agent_response = await asyncio.wait_for(
-                agent_service.get_agent_response(user_input),
+                agent_service.get_agent_response(user_input, history=history),
                 timeout=AGENT_TIMEOUT_SECONDS
             )
 
-            # Made non-blocking
             return await async_json_response(agent_response, status=200)
 
         except asyncio.TimeoutError:
-            # Made non-blocking
             return await async_json_response({
                 "error": "timeout",
                 "message": "درخواست شما بیش از حد معمول طول کشید. لطفا چند لحظه دیگر تلاش کنید. "
             }, status=504)
 
         except asyncio.CancelledError:
-            # Made non-blocking
             return await async_json_response({
                 "error": "cancelled",
                 "message": "Request was cancelled."
             }, status=499)
 
         except Exception as e:
-            # Removed the blocking print(e) statement entirely
             await asyncio.to_thread(logger.error, "An error occurred in the agent view", exc_info=e)
             
-            # Made non-blocking
+
             return await async_json_response({
                 "error": "agent_failure",
                 "message": "در پردازش درخواست شما مشکلی پیش آمد. لطفا بعدا تلاش کنید"
