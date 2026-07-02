@@ -4,6 +4,11 @@ from pydantic_ai import RunContext
 from ai.RAG.rag_services import similaritySearch
 from ai.embedding import embedding_services
 from ai.config import gooya_base_url, gooya_api_base_url
+from ai.agent_factory.agent_logging import (
+    log_property_search_params,
+    log_property_search_result,
+    log_retrieve_context,
+)
 from ai.agent_factory.deps import AgentDeps
 from ai.agent_factory.param_types import (
     PropertySearchRequestParams,
@@ -29,6 +34,7 @@ def search_properties(
     """
     searching_url = gooya_api_base_url + 'api/search/properties/'
     query_params = request_params.model_dump(exclude_none=True)
+    log_property_search_params(query_params)
     response = requests.get(searching_url, params=query_params)
     response.raise_for_status()
 
@@ -59,6 +65,7 @@ def search_properties(
         count=len(properties),
         titles=[p.title for p in properties],
     )
+    log_property_search_result(summary.count, summary.titles)
     return summary
 
 def retrieve_context(userInput: str, context_name: ContextNameParams) -> RetrievedContext:
@@ -81,6 +88,8 @@ def retrieve_context(userInput: str, context_name: ContextNameParams) -> Retriev
         vector=embeddedInput,
         limit=3
     )
+    hit_count = len(results) if results else 0
+    log_retrieve_context(userInput, context_name.collection_name, hit_count)
     if not results:
         return "No relevant FAQ context found."
 

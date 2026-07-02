@@ -168,7 +168,33 @@ SPECTACULAR_SETTINGS = {
 }
 
 from datetime import timedelta
+
+from ai.config import AGENT_LOGGING_ENABLED
+
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15), 
     'REFRESH_TOKEN_LIFETIME': timedelta(days=14),       
+}
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "agent": {
+            "format": "[%(name)s] %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "agent",
+        },
+    },
+    "loggers": {
+        "shahrgpt.agent": {
+            "handlers": ["console"],
+            "level": "INFO" if AGENT_LOGGING_ENABLED else "CRITICAL",
+            "propagate": False,
+        },
+    },
 }

@@ -12,5 +12,10 @@ gooya_base_url = "https://goooya.ir/"
 embeddingUrl = os.environ.get('EMBEDDING_URL')
 qdrantUrl = os.environ.get('QDRANT_URL')
 
+# Set AGENT_LOGGING=false to disable agent debug logs in the terminal.
+AGENT_LOGGING_ENABLED = os.environ.get("AGENT_LOGGING", "true").lower() in (
+    "1", "true", "yes", "on",
+)
+
 # embeddingUrl = "http://127.0.0.1:11434"
 # qdrantUrl = "http://localhost:6333"
