@@ -17,6 +17,43 @@ from ai.agent_factory.param_types import (
     RetrievedContext,
 )
 
+_FACILITY_FIELDS = {
+    "has_parking": "پارکینگ",
+    "has_storage": "انباری",
+    "has_elevator": "آسانسور",
+    "has_balcony": "بالکن",
+    "has_pool": "استخر",
+    "has_jacuzzi": "جکوزی",
+    "has_sauna": "سونا",
+    "has_security": "نگهبانی",
+    "has_janitor": "سرایداری",
+    "has_conference_hall": "سالن کنفرانس",
+    "has_gas": "گاز",
+    "has_electricity": "برق",
+    "has_water": "آب",
+    "has_phone": "تلفن",
+    "has_wastewater": "فاضلاب",
+    "has_license": "پروانه ساخت",
+    "double_glazed_windows": "پنجره دوجداره",
+    "sound_insulation": "عایق صدا",
+    "has_well": "چاه",
+}
+
+
+def _format_facilities(property_data: dict) -> str | None:
+    facilities = [
+        label
+        for field, label in _FACILITY_FIELDS.items()
+        if property_data.get(field)
+    ]
+    return "، ".join(facilities) if facilities else None
+
+
+def _format_floor(value) -> str | None:
+    if value is None:
+        return None
+    return str(value)
+
 
 async def search_properties(
     ctx: RunContext[AgentDeps],
@@ -49,9 +86,9 @@ async def search_properties(
             price=str(r["price"]),
             measure=float(r["measure"]),
             rooms=r["rooms"],
-            floor=None,
+            floor=_format_floor(r.get("floor")),
             location=r["location"],
-            facilities="پارکینگ، انباری، آسانسور",
+            facilities=_format_facilities(r),
             agent=r["agent"]["full_name"] if r["agent"] else None,
             agent_phonenumber=r["agent"]["phone"] if r["agent"] else None,
             summary=r["title"],

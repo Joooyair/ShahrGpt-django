@@ -38,9 +38,9 @@ class PropertySearchResponseParams(BaseModel):
         description=  "تعداد اتاق خواب ها"
     )
 
-    floor:  Optional[int] = Field(
+    floor: Optional[str] = Field(
         None,
-        description= "مشخص میکند ملک طبقه چندم ساختمان است"
+        description="طبقه ملک؛ مثلاً «۳ از ۴» یا «همکف»"
     )
 
     location: Optional[str] = Field(

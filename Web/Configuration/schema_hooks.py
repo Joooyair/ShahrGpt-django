@@ -32,7 +32,7 @@ PROPERTY_SCHEMA = {
         "price": {"type": "string", "nullable": True},
         "measure": {"type": "number", "nullable": True},
         "rooms": {"type": "integer", "nullable": True},
-        "floor": {"type": "integer", "nullable": True},
+        "floor": {"type": "string", "nullable": True},
         "location": {"type": "string", "nullable": True},
         "facilities": {"type": "string", "nullable": True},
         "agent": {"type": "string", "nullable": True},
