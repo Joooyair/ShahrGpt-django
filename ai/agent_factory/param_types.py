@@ -89,6 +89,17 @@ class PropertySearchRequestParams(BaseModel):
         description="عبارت جستجوی متنی برای جستجو در عنوان، آدرس یا توضیحات ملک"
     )
 
+    property_type: Optional[int] = Field(
+        None,
+        description=(
+            "نوع ملک؛ مقدار id را ارسال کن. گزینه‌ها: "
+            "1=آپارتمان، 2=باغ، 3=ویلایی، 4=زمین مزروعی، 5=زمین مسکونی، "
+            "6=سفره خانه و رستوران، 7=مغازه (تجاری)، 8=سوله، 9=دربستی، "
+            "10=کارگاه صنعتی، 102=ویلا، 103=خانه، 104=ویللا، 105=زمین، "
+            "106=سایر، 107=مغازه"
+        )
+    )
+
     transaction_type: Optional[str] = Field(
         None,
         description="نوع معامله ملک: sale برای فروش یا rent برای اجاره"
