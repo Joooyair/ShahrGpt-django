@@ -6,11 +6,11 @@ from django.views import View
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 
+from agent.constants import AGENT_TIMEOUT_SECONDS
 from agent.services import agent_service
 from agent.services.history import parse_history
 
 logger = logging.getLogger(__name__)
-AGENT_TIMEOUT_SECONDS = 30
 
 async def async_json_response(data, status=200, json_dumps_params=None):
     if json_dumps_params is None:
