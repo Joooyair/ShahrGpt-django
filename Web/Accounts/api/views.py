@@ -1,10 +1,19 @@
+import asyncio
+
+from asgiref.sync import sync_to_async
+from django.contrib.auth import get_user_model
+from drf_spectacular.utils import OpenApiExample, extend_schema
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
-from Accounts.api.serializers import UserSerializer, RequestOTPSerializer, VerifyOTPSerializer, TokenPairSerializer
 from rest_framework.response import Response
-from drf_spectacular.utils import extend_schema, OpenApiExample
-from Accounts.services import internal_services, external_services
-from django.contrib.auth import get_user_model
+
+from Accounts.api.serializers import (
+    RequestOTPSerializer,
+    TokenPairSerializer,
+    UserSerializer,
+    VerifyOTPSerializer,
+)
+from Accounts.services import external_services, internal_services
 
 
 @extend_schema(
@@ -42,13 +51,17 @@ class ManageUserView(generics.RetrieveUpdateAPIView):
 )    
 class RequestOTPView(generics.GenericAPIView):
     serializer_class = RequestOTPSerializer
-    def post(self, request):
+
+    async def post(self, request):
         serializer = self.get_serializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        await sync_to_async(serializer.is_valid)(raise_exception=True)
 
         phonenumber = serializer.validated_data["phonenumber"]
-        otp = internal_services.generate_and_save_otp(phonenumber)
-        external_services.send_sms(phonenumber, otp)
+        otp = await asyncio.to_thread(
+            internal_services.generate_and_save_otp,
+            phonenumber,
+        )
+        await external_services.send_sms(phonenumber, otp)
 
         return Response({"message": "OTP sent"}, status=status.HTTP_200_OK)
 

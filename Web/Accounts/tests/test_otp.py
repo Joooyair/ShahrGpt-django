@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework.test import APITestCase
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 User = get_user_model()
 
@@ -13,7 +13,7 @@ class OTPAPITests(APITestCase):
         self.request_url = reverse("Accounts:request-otp")
         self.verify_url = reverse("Accounts:verify-otp")
 
-    @patch("Accounts.services.external_services.send_sms")
+    @patch("Accounts.services.external_services.send_sms", new_callable=AsyncMock)
     @patch("Accounts.services.internal_services.generate_and_save_otp")
     def test_request_otp_success(self, mock_generate_and_save_otp, mock_send_sms):
         mock_generate_and_save_otp.return_value = self.otp
