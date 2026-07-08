@@ -19,7 +19,7 @@ _agent = create_agent(
 def build_agent_payload(output: dict, deps: AgentDeps) -> dict:
     if deps.search_was_called:
         return {
-            "properties": [p.model_dump() for p in deps.properties],
+            "properties": [p.model_dump(exclude_none=True) for p in deps.properties],
             "explanation": output["explanation"],
         }
     return output

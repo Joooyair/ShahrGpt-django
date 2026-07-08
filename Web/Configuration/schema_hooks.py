@@ -30,6 +30,8 @@ PROPERTY_SCHEMA = {
         "title": {"type": "string"},
         "image_url": {"type": "string"},
         "price": {"type": "string", "nullable": True},
+        "mortgage": {"type": "string", "nullable": True},
+        "rent": {"type": "string", "nullable": True},
         "measure": {"type": "number", "nullable": True},
         "rooms": {"type": "integer", "nullable": True},
         "floor": {"type": "string", "nullable": True},
@@ -136,18 +138,36 @@ def add_agent_async_view(result, generator, request, public):
                                         "explanation": "برای خرید آپارتمان در تهران بهتر است بودجه، محله و متراژ را مشخص کنید.",
                                     },
                                 },
-                                "property_list": {
-                                    "summary": "Property search result",
+                                "property_list_sale": {
+                                    "summary": "Property search result (sale)",
                                     "value": {
                                         "properties": [
                                             {
                                                 "title": "آپارتمان ۸۵ متری",
                                                 "image_url": "https://example.com/image.jpg",
-                                                "price": "۴,۵۰۰,۰۰۰,۰۰۰",
+                                                "price": "4500000000",
                                                 "measure": 85,
                                                 "rooms": 2,
                                                 "location": "سعادت‌آباد",
                                                 "property_url": "https://goooya.ir/property/123",
+                                            }
+                                        ],
+                                        "explanation": "کدام ویژگی برایتان مهم‌تر است؟",
+                                    },
+                                },
+                                "property_list_rent": {
+                                    "summary": "Property search result (rent)",
+                                    "value": {
+                                        "properties": [
+                                            {
+                                                "title": "آپارتمان ۷۵ متری",
+                                                "image_url": "https://example.com/image.jpg",
+                                                "mortgage": "300000000",
+                                                "rent": "45000000",
+                                                "measure": 75,
+                                                "rooms": 2,
+                                                "location": "ونک",
+                                                "property_url": "https://goooya.ir/property/456",
                                             }
                                         ],
                                         "explanation": "کدام ویژگی برایتان مهم‌تر است؟",

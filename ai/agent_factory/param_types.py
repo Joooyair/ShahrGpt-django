@@ -27,7 +27,17 @@ class PropertySearchResponseParams(BaseModel):
 
     price: Optional[str] = Field(
         None,
-        description= "قیمت ملک"
+        description= "قیمت ملک برای خرید"
+    )
+
+    mortgage: Optional[str] = Field(
+        None,
+        description= "قیمت رهن"
+    )
+
+    rent: Optional[str] = Field(
+        None,
+        description= "قیمت اجاره"
     )
 
     measure: Optional[float] = Field(

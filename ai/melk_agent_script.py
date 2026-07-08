@@ -24,7 +24,7 @@ async def handle_request(user_input):
 
         if deps.search_was_called:
             return {
-                "properties": [p.model_dump() for p in deps.properties],
+                "properties": [p.model_dump(exclude_none=True) for p in deps.properties],
                 "explanation": output["explanation"],
             }
         return output

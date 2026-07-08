@@ -55,6 +55,19 @@ def _format_floor(value) -> str | None:
     return str(value)
 
 
+def _format_price_value(value) -> str | None:
+    if value is None:
+        return None
+    if isinstance(value, str) and not value.strip():
+        return None
+    try:
+        if int(value) == 0:
+            return None
+    except (TypeError, ValueError):
+        pass
+    return str(value)
+
+
 async def search_properties(
     ctx: RunContext[AgentDeps],
     request_params: PropertySearchRequestParams,
@@ -83,7 +96,9 @@ async def search_properties(
         property_item = PropertySearchResponseParams(
             title=r["title"],
             image_url=r["images"][0]["image"],
-            price=str(r["price"]),
+            price=_format_price_value(r.get("price")),
+            mortgage=_format_price_value(r.get("mortgage")),
+            rent=_format_price_value(r.get("rent")),
             measure=float(r["measure"]),
             rooms=r["rooms"],
             floor=_format_floor(r.get("floor")),
