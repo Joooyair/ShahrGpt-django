@@ -4,6 +4,8 @@ services:
       context: .
       dockerfile: Dockerfile
     restart: always
+    env_file:
+      - .env
     ports:
       - "8020:8020"
     working_dir: /ShahrGpt/
@@ -21,10 +23,12 @@ services:
       - EMBEDDING_URL=http://ollama:11434
       - QDRANT_URL=http://qdrant:6333
       # db
+      - DB_ENGINE=${DB_ENGINE}
       - DB_HOST=postgres
       - DB_NAME=proddb
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
+      - DB_PORT=${DB_PORT}
     depends_on:
       - redis
       - postgres

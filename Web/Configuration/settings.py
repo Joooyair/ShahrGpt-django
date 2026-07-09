@@ -13,7 +13,11 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: don't run with debug turned on in production!
 import os
 
-if os.environ.get('DJANGO_DEBUG') == 'false':
+debug_env = os.environ.get("DJANGO_DEBUG")
+if debug_env is None and os.environ.get("DJANGO_DEBUG_FALSE"):
+    debug_env = "false"
+
+if str(debug_env).lower() == 'false':
     ALLOWED_HOSTS = config("ALLOWED_HOSTS" , cast=Csv())
     SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
     print('Debug is set to: False')

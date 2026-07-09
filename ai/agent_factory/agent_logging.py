@@ -1,5 +1,6 @@
 import json
 import logging
+from typing import Optional
 
 from ai.config import AGENT_LOGGING_ENABLED
 
@@ -65,6 +66,25 @@ def log_retrieve_context(user_input: str, collection: str, hit_count: int) -> No
     logger.info("user_input: %r", user_input)
     logger.info("collection: %s", collection)
     logger.info("FAQ hits: %s", hit_count)
+
+
+def log_retrieve_context_timing(
+    embed_ms: Optional[float],
+    search_ms: Optional[float],
+    total_ms: float,
+    cache_hit: bool,
+) -> None:
+    if not is_agent_logging_enabled():
+        return
+
+    _ensure_logging_configured()
+    logger.info(
+        "retrieve_context timing: cache_hit=%s embed_ms=%s search_ms=%s total_ms=%.1f",
+        cache_hit,
+        f"{embed_ms:.1f}" if embed_ms is not None else "n/a",
+        f"{search_ms:.1f}" if search_ms is not None else "n/a",
+        total_ms,
+    )
 
 
 def log_agent_messages(result) -> None:

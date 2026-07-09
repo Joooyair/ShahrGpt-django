@@ -1,4 +1,5 @@
 from pydantic_ai import RunContext
+from time import monotonic
 
 from ai.RAG.rag_services import similarity_search
 from ai.embedding import embedding_services
@@ -7,6 +8,7 @@ from ai.agent_factory.agent_logging import (
     log_property_search_params,
     log_property_search_result,
     log_retrieve_context,
+    log_retrieve_context_timing,
 )
 from ai.agent_factory.deps import AgentDeps
 from ai.agent_factory.param_types import (
@@ -38,6 +40,34 @@ _FACILITY_FIELDS = {
     "sound_insulation": "عایق صدا",
     "has_well": "چاه",
 }
+
+_RETRIEVE_CONTEXT_CACHE_TTL_SECONDS = 300
+_RETRIEVE_CONTEXT_CACHE_MAX_ENTRIES = 256
+_retrieve_context_cache: dict[tuple[str, str], tuple[float, list[str]]] = {}
+
+
+def _normalize_context_query(text: str) -> str:
+    return " ".join(text.strip().split()).lower()
+
+
+def _cache_get(collection_name: str, user_input: str) -> list[str] | None:
+    key = (collection_name, _normalize_context_query(user_input))
+    cached = _retrieve_context_cache.get(key)
+    if cached is None:
+        return None
+
+    expires_at, contexts = cached
+    if expires_at <= monotonic():
+        _retrieve_context_cache.pop(key, None)
+        return None
+    return contexts
+
+
+def _cache_set(collection_name: str, user_input: str, contexts: list[str]) -> None:
+    if len(_retrieve_context_cache) >= _RETRIEVE_CONTEXT_CACHE_MAX_ENTRIES:
+        _retrieve_context_cache.pop(next(iter(_retrieve_context_cache)))
+    key = (collection_name, _normalize_context_query(user_input))
+    _retrieve_context_cache[key] = (monotonic() + _RETRIEVE_CONTEXT_CACHE_TTL_SECONDS, contexts)
 
 
 def _format_facilities(property_data: dict) -> str | None:
@@ -140,22 +170,45 @@ async def retrieve_context(
     - After receiving the result, answer the user directly.
     - Never call this tool again for the same question.
     """
-    embedded_input = await embedding_services.get_embedding(
-        userInput,
-        ctx.deps.http_client,
-    )
+    started_at = monotonic()
+    cached_contexts = _cache_get(context_name.collection_name, userInput)
+    if cached_contexts is not None:
+        hit_count = len(cached_contexts)
+        log_retrieve_context(userInput, context_name.collection_name, hit_count)
+        log_retrieve_context_timing(
+            embed_ms=None,
+            search_ms=None,
+            total_ms=(monotonic() - started_at) * 1000,
+            cache_hit=True,
+        )
+        return RetrievedContext(contexts=cached_contexts)
+
+    embed_started_at = monotonic()
+    embedded_input = await embedding_services.get_embedding(userInput, ctx.deps.http_client)
+    embed_ms = (monotonic() - embed_started_at) * 1000
+
     results = []
+    search_ms = None
     if embedded_input is not None:
+        search_started_at = monotonic()
         results = await similarity_search(
             collection_name=context_name.collection_name,
             vector=embedded_input,
             limit=3,
             client=ctx.deps.http_client,
         )
+        search_ms = (monotonic() - search_started_at) * 1000
 
     hit_count = len(results)
     log_retrieve_context(userInput, context_name.collection_name, hit_count)
+    log_retrieve_context_timing(
+        embed_ms=embed_ms,
+        search_ms=search_ms,
+        total_ms=(monotonic() - started_at) * 1000,
+        cache_hit=False,
+    )
     if not results:
         return "No relevant FAQ context found."
 
+    _cache_set(context_name.collection_name, userInput, results)
     return RetrievedContext(contexts=results)
