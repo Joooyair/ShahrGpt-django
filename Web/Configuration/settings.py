@@ -1,4 +1,5 @@
 from pathlib import Path
+from decouple import config , Csv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -12,8 +13,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # SECURITY WARNING: don't run with debug turned on in production!
 import os
 
-if os.environ.get('DJANGO_DEBUG_FALSE'):
-    ALLOWED_HOSTS = ["127.0.0.1", "localhost", "shahrgpt.goooya.ir",]
+if os.environ.get('DJANGO_DEBUG') == 'false':
+    ALLOWED_HOSTS = config("ALLOWED_HOSTS" , cast=Csv())
     SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
     print('Debug is set to: False')
     DEBUG = False
@@ -58,16 +59,6 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = 'Configuration.urls'
 
-CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-
-    "http://localhost:8030",
-    "http://127.0.0.1:8030",
-
-    "https://goooya.ir",
-    "https://shahrgpt.goooya.ir",
-]
 
 CSRF_TRUSTED_ORIGINS = [
     "http://localhost:3000",
@@ -75,10 +66,27 @@ CSRF_TRUSTED_ORIGINS = [
     
     "http://localhost:8030",
     "http://127.0.0.1:8030",
+
+    "http://localhost:8040",
+    "http://127.0.0.1:8040",
     
     "https://goooya.ir",
     "https://shahrgpt.goooya.ir",
 ]
+
+# CORS configuration
+
+CORS_ALLOWED_ORIGINS = config(
+    "CORS_ALLOWED_ORIGINS",
+    default="",
+    cast=Csv()
+)
+
+CORS_ALLOW_HEADERS = [
+    "Content-Type",
+    "Authorization",
+]
+
 CORS_ALLOW_CREDENTIALS = True
 
 
@@ -105,9 +113,13 @@ WSGI_APPLICATION = 'Configuration.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
-    }
+        'ENGINE': config('DB_ENGINE'),
+        'NAME': config('DB_NAME'),
+        'USER': config('DB_USER'),
+        'PASSWORD': config('DB_PASSWORD'),
+        'HOST': config('DB_HOST', default='localhost'),
+        'PORT': config('DB_PORT', default='5432'),
+    },
 }
 
 

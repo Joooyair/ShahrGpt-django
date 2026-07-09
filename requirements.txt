@@ -10,3 +10,4 @@ pydantic-ai
 httpx
 django-cors-headers
 whitenoise
+python-decouple==3.8
