@@ -196,6 +196,10 @@ LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {
+        "verbose": {
+            "format": "{levelname} {asctime} {name} {message}",
+            "style": "{",
+        },
         "agent": {
             "format": "[%(name)s] %(message)s",
         },
@@ -203,12 +207,30 @@ LOGGING = {
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+        "agent_console": {
+            "class": "logging.StreamHandler",
             "formatter": "agent",
         },
     },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO",
+    },
     "loggers": {
-        "shahrgpt.agent": {
+        "django.request": {
             "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+        "django.server": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+        "shahrgpt.agent": {
+            "handlers": ["agent_console"],
             "level": "INFO" if AGENT_LOGGING_ENABLED else "CRITICAL",
             "propagate": False,
         },

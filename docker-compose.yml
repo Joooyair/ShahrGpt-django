@@ -17,7 +17,7 @@ services:
       # web-layer
       - PYTHONPATH=/ShahrGpt/Web 
       - DJANGO_DEBUG_FALSE=true
-      - DJANGO_SECRET_KEY= ${DJANGO_SECRET_KEY}
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY}
       # ai layer
       - GAP_GPT_API_KEY=${GAP_GPT_API_KEY}
       - EMBEDDING_URL=http://ollama:11434
@@ -28,7 +28,7 @@ services:
       - DB_NAME=proddb
       - DB_USER=${DB_USER}
       - DB_PASSWORD=${DB_PASSWORD}
-      - DB_PORT=${DB_PORT}
+      - DB_PORT=5432
     depends_on:
       - redis
       - postgres
