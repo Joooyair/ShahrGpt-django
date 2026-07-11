@@ -1,8 +1,14 @@
 import secrets
+
 import redis
+from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from Accounts.services.exceptions import RateLimitExceeded
+from Accounts.services.exceptions import (
+    InvalidOTPError,
+    RateLimitExceeded,
+    TooManyAttemptsError,
+)
 
 redis_client = redis.Redis(
     host='redis',
@@ -34,6 +40,31 @@ def _check_rate_limit(phonenumber, limit=1, window=120):
     
     return True
 
+def _check_verify_attempts(phonenumber, limit=5, window=120):
+    """
+    Checks if the user has exceeded the OTP verification attempt limit.
+    """
+    key = f"otp_attempts:{phonenumber}"
+    count = redis_client.get(key)
+
+    if count and int(count) >= limit:
+        return False
+
+    return True
+
+def _increment_verify_attempts(phonenumber, window=120):
+    key = f"otp_attempts:{phonenumber}"
+    count = redis_client.get(key)
+
+    pipeline = redis_client.pipeline()
+    pipeline.incr(key)
+    if not count:
+        pipeline.expire(key, window)
+    pipeline.execute()
+
+def _clear_verify_attempts(phonenumber):
+    redis_client.delete(f"otp_attempts:{phonenumber}")
+
 def _save_otp(phonenumber, otp):
     redis_client.setex(
         f"otp:{phonenumber}",
@@ -53,16 +84,34 @@ def generate_and_save_otp(phonenumber):
     return otp
 
 def verify_otp(phonenumber, otp):
+    if not _check_verify_attempts(phonenumber):
+        raise TooManyAttemptsError()
+
     saved = redis_client.get(f"otp:{phonenumber}")
 
-    if saved is None:
-        return False
+    if saved is None or saved != otp:
+        _increment_verify_attempts(phonenumber)
+        raise InvalidOTPError()
 
-    if saved == otp:
-        redis_client.delete(f"otp:{phonenumber}")
-        return True
+    redis_client.delete(f"otp:{phonenumber}")
+    _clear_verify_attempts(phonenumber)
+    return True
 
-    return False
+def _normalize_phonenumber(phonenumber):
+    phonenumber = phonenumber.strip()
+    if phonenumber.startswith("+98"):
+        phonenumber = "0" + phonenumber[3:]
+    return phonenumber
+
+
+def get_or_create_user_by_phone(phonenumber):
+    User = get_user_model()
+    normalized = _normalize_phonenumber(phonenumber)
+
+    try:
+        return User.objects.get(phonenumber=normalized)
+    except User.DoesNotExist:
+        return User.objects.create_user(phonenumber=normalized)
 
 def get_tokens_for_user(user):
     refresh = RefreshToken.for_user(user)

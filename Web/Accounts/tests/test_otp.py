@@ -26,7 +26,7 @@ class OTPAPITests(APITestCase):
         mock_generate_and_save_otp.assert_called_once_with(self.phonenumber)
         mock_send_sms.assert_called_once_with(self.phonenumber, self.otp)
 
-        self.assertEqual(res.data, {"message": "OTP sent"})
+        self.assertEqual(res.json(), {"message": "OTP sent"})
 
     def test_request_otp_missing_phone(self):
         res = self.client.post(self.request_url, {}, format="json")
@@ -45,20 +45,26 @@ class OTPAPITests(APITestCase):
         }, format="json")
 
         self.assertEqual(res.status_code, 200)
-        self.assertIn("access", res.data)
-        self.assertIn("refresh", res.data)
+        body = res.json()
+        self.assertIn("access", body)
+        self.assertIn("refresh", body)
 
         # user should exist now
         self.assertTrue(User.objects.filter(phonenumber=self.phonenumber).exists())
 
     @patch("Accounts.services.internal_services.verify_otp")
-    def test_verify_otp_invalid_returns_400(self, mock_verify):
-        mock_verify.return_value = False
+    def test_verify_otp_invalid_returns_401(self, mock_verify):
+        from Accounts.services.exceptions import InvalidOTPError
+
+        mock_verify.side_effect = InvalidOTPError()
 
         res = self.client.post(self.verify_url, {
             "phonenumber": self.phonenumber,
             "otp": "000000"
         }, format="json")
 
-        self.assertEqual(res.status_code, 400)
-        self.assertEqual(res.data["error"], "Invalid OTP")
+        self.assertEqual(res.status_code, 401)
+        self.assertEqual(
+            res.json()["detail"],
+            "کد یکبار مصرف وارد شده درست نیست.",
+        )

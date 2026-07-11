@@ -63,7 +63,7 @@ class PrivateUserApiTests(TestCase):
             'first_name':'Test Name',
             'last_name': 'Test last name'
         }
-        create_user(**self.payload)
+        self.user = create_user(**self.payload)
         self.client = APIClient()
 
         # Obtain JWT access token
@@ -110,10 +110,10 @@ class PrivateUserApiTests(TestCase):
         
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-        user = get_user_model().objects.get(id=1)
-        self.assertEqual(user.phonenumber, '09101010101')
-        self.assertTrue(user.check_password('alteredPass123'))
-        self.assertEqual(user.email, 'test@example.com')
-        self.assertEqual(user.first_name, 'New Name')
-        self.assertEqual(user.last_name, 'New last name')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.phonenumber, '09101010101')
+        self.assertTrue(self.user.check_password('alteredPass123'))
+        self.assertEqual(self.user.email, 'test@example.com')
+        self.assertEqual(self.user.first_name, 'New Name')
+        self.assertEqual(self.user.last_name, 'New last name')
 
