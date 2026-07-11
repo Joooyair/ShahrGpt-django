@@ -20,7 +20,7 @@ def create_superuser(**params):
 
 def get_access_token(client, phone, password):
     response = client.post(
-        reverse("Accounts:token_obtain_pair"),
+        reverse("Accounts:login"),
         data={"phonenumber": phone, "password": password},
         format="json",
     )

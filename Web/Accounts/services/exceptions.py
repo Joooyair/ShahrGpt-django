@@ -24,3 +24,9 @@ class InvalidCredentialsError(APIException):
     status_code = status.HTTP_401_UNAUTHORIZED
     default_detail = 'شماره یا رمز نادرست است.'
     default_code = 'invalid_credentials'
+
+
+class SignupCacheNotFound(APIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = 'اطلاعات ثبت‌نام یافت نشد. ابتدا ثبت‌نام را شروع کنید.'
+    default_code = 'signup_cache_not_found'

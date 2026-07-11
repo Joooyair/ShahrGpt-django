@@ -21,7 +21,7 @@ class JWTAuthTests(TestCase):
     
     def test_authenticated_users_can_get_token(self):
         response = self.client.post(
-            reverse('Accounts:token_obtain_pair'),
+            reverse('Accounts:login'),
             data = self.data,
             format="json",
         )
@@ -30,7 +30,7 @@ class JWTAuthTests(TestCase):
 
     def test_authenticated_users_can_refresh_token(self):
         response = self.client.post(
-            reverse('Accounts:token_obtain_pair'),
+            reverse('Accounts:login'),
             data = self.data,
             format="json",
         )
