@@ -1,19 +1,39 @@
+from dataclasses import dataclass
+
 import httpx
 
 from ai.config import qdrantUrl
 
 
-def _contexts_from_results(results: list) -> list[str]:
-    contexts = []
+@dataclass(frozen=True)
+class FaqHit:
+    score: float
+    answer: str
+    question: str = ""
+    keywords: tuple[str, ...] = ()
+
+
+def _hits_from_results(results: list) -> list[FaqHit]:
+    hits: list[FaqHit] = []
 
     for item in results:
-        payload = item.get("payload", {})
+        payload = item.get("payload", {}) or {}
         answer = payload.get("answer")
+        if not answer:
+            continue
+        keywords = payload.get("keywords") or []
+        if not isinstance(keywords, list):
+            keywords = []
+        hits.append(
+            FaqHit(
+                score=float(item.get("score") or 0.0),
+                answer=str(answer).strip(),
+                question=str(payload.get("question") or "").strip(),
+                keywords=tuple(str(k).strip() for k in keywords if k),
+            )
+        )
 
-        if answer:
-            contexts.append(f"Answer: {answer}")
-
-    return contexts
+    return hits
 
 
 async def similarity_search(
@@ -21,7 +41,7 @@ async def similarity_search(
     vector: list[float],
     limit: int,
     client: httpx.AsyncClient,
-) -> list[str]:
+) -> list[FaqHit]:
     body = {
         "vector": vector,
         "limit": limit,
@@ -38,4 +58,4 @@ async def similarity_search(
         print("Search failed:", resp.text)
         return []
 
-    return _contexts_from_results(resp.json()["result"])
+    return _hits_from_results(resp.json()["result"])

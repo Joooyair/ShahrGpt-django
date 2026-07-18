@@ -186,12 +186,14 @@ SPECTACULAR_SETTINGS = {
 
 from datetime import timedelta
 
-from ai.config import AGENT_LOGGING_ENABLED
+from ai.config import AGENT_LOG_FILE, AGENT_LOGGING_ENABLED
 
 SIMPLE_JWT = {
     'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15), 
     'REFRESH_TOKEN_LIFETIME': timedelta(days=14),       
 }
+
+Path(AGENT_LOG_FILE).parent.mkdir(parents=True, exist_ok=True)
 
 LOGGING = {
     "version": 1,
@@ -202,7 +204,8 @@ LOGGING = {
             "style": "{",
         },
         "agent": {
-            "format": "[%(name)s] %(message)s",
+            "format": "[%(asctime)s] [%(name)s] %(message)s",
+            "datefmt": "%Y-%m-%d %H:%M:%S",
         },
     },
     "handlers": {
@@ -212,6 +215,14 @@ LOGGING = {
         },
         "agent_console": {
             "class": "logging.StreamHandler",
+            "formatter": "agent",
+        },
+        "agent_file": {
+            "class": "logging.handlers.RotatingFileHandler",
+            "filename": str(AGENT_LOG_FILE),
+            "maxBytes": 5 * 1024 * 1024,
+            "backupCount": 5,
+            "encoding": "utf-8",
             "formatter": "agent",
         },
     },
@@ -231,7 +242,7 @@ LOGGING = {
             "propagate": False,
         },
         "shahrgpt.agent": {
-            "handlers": ["agent_console"],
+            "handlers": ["agent_console", "agent_file"],
             "level": "INFO" if AGENT_LOGGING_ENABLED else "CRITICAL",
             "propagate": False,
         },

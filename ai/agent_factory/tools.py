@@ -1,12 +1,25 @@
 from pydantic_ai import RunContext
 from time import monotonic
 
-from ai.RAG.rag_services import similarity_search
+from ai.RAG.rag_services import FaqHit, similarity_search
+from ai.RAG.faq_rank import (
+    lexical_score,
+    pick_best_faq_hit,
+    should_use_faq_answer,
+)
 from ai.embedding import embedding_services
-from ai.config import gooya_base_url, gooya_api_base_url
+from ai.config import (
+    FAQ_DIRECT_ANSWER_MIN_LEXICAL,
+    FAQ_DIRECT_ANSWER_MIN_SCORE,
+    gooya_base_url,
+    gooya_api_base_url,
+)
 from ai.agent_factory.agent_logging import (
+    log_faq_hits,
+    log_faq_short_circuit,
     log_property_search_params,
     log_property_search_result,
+    log_property_search_timing,
     log_retrieve_context,
     log_retrieve_context_timing,
 )
@@ -43,31 +56,73 @@ _FACILITY_FIELDS = {
 
 _RETRIEVE_CONTEXT_CACHE_TTL_SECONDS = 300
 _RETRIEVE_CONTEXT_CACHE_MAX_ENTRIES = 256
-_retrieve_context_cache: dict[tuple[str, str], tuple[float, list[str]]] = {}
+_retrieve_context_cache: dict[tuple[str, str], tuple[float, list[FaqHit]]] = {}
 
 
 def _normalize_context_query(text: str) -> str:
     return " ".join(text.strip().split()).lower()
 
 
-def _cache_get(collection_name: str, user_input: str) -> list[str] | None:
+def _cache_get(collection_name: str, user_input: str) -> list[FaqHit] | None:
     key = (collection_name, _normalize_context_query(user_input))
     cached = _retrieve_context_cache.get(key)
     if cached is None:
         return None
 
-    expires_at, contexts = cached
+    expires_at, hits = cached
     if expires_at <= monotonic():
         _retrieve_context_cache.pop(key, None)
         return None
-    return contexts
+    return hits
 
 
-def _cache_set(collection_name: str, user_input: str, contexts: list[str]) -> None:
+def _cache_set(collection_name: str, user_input: str, hits: list[FaqHit]) -> None:
     if len(_retrieve_context_cache) >= _RETRIEVE_CONTEXT_CACHE_MAX_ENTRIES:
         _retrieve_context_cache.pop(next(iter(_retrieve_context_cache)))
     key = (collection_name, _normalize_context_query(user_input))
-    _retrieve_context_cache[key] = (monotonic() + _RETRIEVE_CONTEXT_CACHE_TTL_SECONDS, contexts)
+    _retrieve_context_cache[key] = (monotonic() + _RETRIEVE_CONTEXT_CACHE_TTL_SECONDS, hits)
+
+
+def _apply_faq_direct_answer(
+    deps: AgentDeps,
+    hits: list[FaqHit],
+    user_input: str,
+) -> list[str]:
+    """Pick the best FAQ hit and use its answer when the match is good enough."""
+    contexts = [f"Answer: {hit.answer}" for hit in hits]
+    deps.faq_contexts = contexts
+    log_faq_hits(user_input, hits)
+
+    best = pick_best_faq_hit(user_input, hits)
+    if best is None:
+        return contexts
+
+    lex = lexical_score(user_input, best)
+    # FAQ answers are already curated — prefer them over a slow second LLM.
+    # Use best hit whenever lexical match is decent OR vector score is strong.
+    # Also accept the clear winner when it beats other hits on lexical score.
+    other_lex = [
+        lexical_score(user_input, h) for h in hits if h is not best
+    ]
+    is_clear_winner = lex >= 0.5 and (not other_lex or lex > max(other_lex))
+
+    if is_clear_winner or should_use_faq_answer(
+        user_input,
+        best,
+        min_vector_score=FAQ_DIRECT_ANSWER_MIN_SCORE,
+        min_lexical_score=FAQ_DIRECT_ANSWER_MIN_LEXICAL,
+    ):
+        deps.faq_direct_answer = best.answer
+        deps.faq_direct_score = best.score
+        log_faq_short_circuit(
+            best.score,
+            best.answer,
+            FAQ_DIRECT_ANSWER_MIN_SCORE,
+            lexical=lex,
+            min_lexical=FAQ_DIRECT_ANSWER_MIN_LEXICAL,
+            question=best.question,
+        )
+    return contexts
 
 
 def _format_facilities(property_data: dict) -> str | None:
@@ -77,6 +132,7 @@ def _format_facilities(property_data: dict) -> str | None:
         if property_data.get(field)
     ]
     return "، ".join(facilities) if facilities else None
+
 
 
 def _format_floor(value) -> str | None:
@@ -109,9 +165,10 @@ async def search_properties(
     IMPORTANT:
     - Call this tool ONLY ONCE per user request.
     - Do NOT call the tool again with the same parameters.
-    - After receiving the result, respond with NormalResponse containing only explanation.
-    - Do NOT repeat listing details in your response; they are sent to the user separately.
+    - After this tool returns, the system sends listings to the user automatically;
+      you do not need to invent listing details.
     """
+    started_at = monotonic()
     searching_url = gooya_api_base_url + "api/search/properties/"
     query_params = request_params.model_dump(exclude_none=True)
     log_property_search_params(query_params)
@@ -149,6 +206,7 @@ async def search_properties(
         titles=[p.title for p in properties],
     )
     log_property_search_result(summary.count, summary.titles)
+    log_property_search_timing(monotonic() - started_at)
     return summary
 
 
@@ -171,44 +229,46 @@ async def retrieve_context(
     - Never call this tool again for the same question.
     """
     started_at = monotonic()
-    cached_contexts = _cache_get(context_name.collection_name, userInput)
-    if cached_contexts is not None:
-        hit_count = len(cached_contexts)
+    cached_hits = _cache_get(context_name.collection_name, userInput)
+    if cached_hits is not None:
+        hit_count = len(cached_hits)
         log_retrieve_context(userInput, context_name.collection_name, hit_count)
         log_retrieve_context_timing(
-            embed_ms=None,
-            search_ms=None,
-            total_ms=(monotonic() - started_at) * 1000,
+            embed_s=None,
+            search_s=None,
+            total_s=monotonic() - started_at,
             cache_hit=True,
         )
-        return RetrievedContext(contexts=cached_contexts)
+        contexts = _apply_faq_direct_answer(ctx.deps, cached_hits, userInput)
+        return RetrievedContext(contexts=contexts)
 
     embed_started_at = monotonic()
     embedded_input = await embedding_services.get_embedding(userInput, ctx.deps.http_client)
-    embed_ms = (monotonic() - embed_started_at) * 1000
+    embed_s = monotonic() - embed_started_at
 
-    results = []
-    search_ms = None
+    hits: list[FaqHit] = []
+    search_s = None
     if embedded_input is not None:
         search_started_at = monotonic()
-        results = await similarity_search(
+        hits = await similarity_search(
             collection_name=context_name.collection_name,
             vector=embedded_input,
             limit=3,
             client=ctx.deps.http_client,
         )
-        search_ms = (monotonic() - search_started_at) * 1000
+        search_s = monotonic() - search_started_at
 
-    hit_count = len(results)
+    hit_count = len(hits)
     log_retrieve_context(userInput, context_name.collection_name, hit_count)
     log_retrieve_context_timing(
-        embed_ms=embed_ms,
-        search_ms=search_ms,
-        total_ms=(monotonic() - started_at) * 1000,
+        embed_s=embed_s,
+        search_s=search_s,
+        total_s=monotonic() - started_at,
         cache_hit=False,
     )
-    if not results:
+    if not hits:
         return "No relevant FAQ context found."
 
-    _cache_set(context_name.collection_name, userInput, results)
-    return RetrievedContext(contexts=results)
+    _cache_set(context_name.collection_name, userInput, hits)
+    contexts = _apply_faq_direct_answer(ctx.deps, hits, userInput)
+    return RetrievedContext(contexts=contexts)
