@@ -167,10 +167,25 @@ async def search_properties(
     - Do NOT call the tool again with the same parameters.
     - After this tool returns, the system sends listings to the user automatically;
       you do not need to invent listing details.
+    - For rent: budget → min_rent/max_rent and/or min_mortgage/max_mortgage.
+      Never use min_price/max_price for rentals.
+    - For sale: budget → min_price/max_price.
     """
     started_at = monotonic()
     searching_url = gooya_api_base_url + "api/search/properties/"
     query_params = request_params.model_dump(exclude_none=True)
+
+    # Guard: models often put rental budgets in max_price; fix before calling the API.
+    if query_params.get("transaction_type") == "rent":
+        if "max_price" in query_params and "max_rent" not in query_params:
+            query_params["max_rent"] = query_params.pop("max_price")
+        elif "max_price" in query_params:
+            query_params.pop("max_price", None)
+        if "min_price" in query_params and "min_rent" not in query_params:
+            query_params["min_rent"] = query_params.pop("min_price")
+        elif "min_price" in query_params:
+            query_params.pop("min_price", None)
+
     log_property_search_params(query_params)
 
     response = await ctx.deps.http_client.get(searching_url, params=query_params)

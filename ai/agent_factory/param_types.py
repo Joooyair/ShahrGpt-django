@@ -96,253 +96,178 @@ class PropertySearchRequestParams(BaseModel):
 
     q: Optional[str] = Field(
         None,
-        description="عبارت جستجوی متنی برای جستجو در عنوان، آدرس یا توضیحات ملک"
+        description="Free-text search over title, address, or description",
     )
 
     city: Optional[int] = Field(
         None,
-        description="شناسه (ID) شهر"
+        description="City ID",
     )
 
     location: Optional[int] = Field(
         None,
-        description="شناسه (ID) منطقه"
+        description="Neighborhood / area ID",
     )
 
     property_type: Optional[int] = Field(
         None,
         description=(
-            "نوع ملک؛ مقدار id را ارسال کن. گزینه‌ها: "
-            "1=آپارتمان، 2=باغ، 3=ویلایی، 4=زمین مزروعی، 5=زمین مسکونی، "
-            "6=سفره خانه و رستوران، 7=مغازه (تجاری)، 8=سوله، 9=دربستی، "
-            "10=کارگاه صنعتی، 102=ویلا، 103=خانه، 104=ویللا، 105=زمین، "
-            "106=سایر، 107=مغازه"
-        )
+            "Property type ID. Options: "
+            "1=apartment (آپارتمان), 2=garden (باغ), 3=villa-house (ویلایی), "
+            "4=farmland, 5=residential land, 6=restaurant, 7=shop, 8=warehouse (سوله), "
+            "9=whole building, 10=workshop, 102=villa (ویلا), 103=house, "
+            "104=villa alt, 105=land, 106=other, 107=shop alt"
+        ),
     )
 
     transaction_type: Optional[str] = Field(
         None,
-        description="نوع معامله ملک: sale برای فروش یا rent برای اجاره"
+        description=(
+            "sale or rent. "
+            "If rent: set budget with min_rent/max_rent and/or min_mortgage/max_mortgage only. "
+            "Never set min_price/max_price for rentals."
+        ),
     )
 
     min_price: Optional[int] = Field(
         None,
-        description="حداقل قیمت ملک"
+        description=(
+            "Minimum purchase price (Toman). Use only when transaction_type=sale. "
+            "For rent use min_rent / min_mortgage instead."
+        ),
     )
 
     max_price: Optional[int] = Field(
         None,
-        description="حداکثر قیمت ملک"
+        description=(
+            "Maximum purchase price (Toman). Use only when transaction_type=sale. "
+            "For rent use max_rent / max_mortgage instead."
+        ),
     )
 
     min_mortgage: Optional[int] = Field(
         None,
-        description="حداقل رهن (ودیعه)"
+        description=(
+            "Minimum deposit / mortgage (رهن) in Toman. Rent only (transaction_type=rent)."
+        ),
     )
 
     max_mortgage: Optional[int] = Field(
         None,
-        description="حداکثر رهن (ودیعه)"
+        description=(
+            "Maximum deposit / mortgage (رهن) in Toman. Rent only. "
+            "Use when the user caps the deposit (e.g. رهن under 30M)."
+        ),
     )
 
     min_rent: Optional[int] = Field(
         None,
-        description="حداقل اجاره"
+        description=(
+            "Minimum monthly rent (اجاره) in Toman. Rent only (transaction_type=rent)."
+        ),
     )
 
     max_rent: Optional[int] = Field(
         None,
-        description="حداکثر اجاره"
+        description=(
+            "Maximum monthly rent (اجاره) in Toman. Rent only. "
+            "Use when the user caps rent (e.g. اجاره under 30M). Do not use max_price."
+        ),
     )
 
     min_price_per_meter: Optional[int] = Field(
         None,
-        description="حداقل قیمت هر متر"
+        description="Minimum price per square meter (Toman)",
     )
 
     max_price_per_meter: Optional[int] = Field(
         None,
-        description="حداکثر قیمت هر متر"
+        description="Maximum price per square meter (Toman)",
     )
 
     min_measure: Optional[float] = Field(
         None,
-        description="حداقل متراژ ملک به متر مربع"
+        description="Minimum area in square meters",
     )
 
     max_measure: Optional[float] = Field(
         None,
-        description="حداکثر متراژ ملک به متر مربع"
+        description="Maximum area in square meters",
     )
 
     rooms: Optional[int] = Field(
         None,
-        description="تعداد دقیق اتاق خواب"
+        description="Exact bedroom count",
     )
 
     min_rooms: Optional[int] = Field(
         None,
-        description="حداقل تعداد اتاق خواب"
+        description="Minimum bedroom count",
     )
 
     max_rooms: Optional[int] = Field(
         None,
-        description="حداکثر تعداد اتاق خواب"
+        description="Maximum bedroom count",
     )
 
     min_year_built: Optional[int] = Field(
         None,
-        description="حداقل سال ساخت ملک"
+        description="Minimum year built",
     )
 
     max_year_built: Optional[int] = Field(
         None,
-        description="حداکثر سال ساخت ملک"
+        description="Maximum year built",
     )
 
     floor: Optional[str] = Field(
         None,
-        description="طبقه ملک؛ مثلاً «۳» یا «همکف»"
+        description='Floor, e.g. "3" or "ground floor"',
     )
 
     document_type: Optional[str] = Field(
         None,
-        description="نوع سند ملک"
+        description="Deed / document type",
     )
 
-    has_parking: Optional[bool] = Field(
-        None,
-        description="پارکینگ"
-    )
-
-    has_storage: Optional[bool] = Field(
-        None,
-        description="انباری"
-    )
-
-    has_elevator: Optional[bool] = Field(
-        None,
-        description="آسانسور"
-    )
-
-    has_balcony: Optional[bool] = Field(
-        None,
-        description="بالکن"
-    )
-
-    has_pool: Optional[bool] = Field(
-        None,
-        description="استخر"
-    )
-
-    has_jacuzzi: Optional[bool] = Field(
-        None,
-        description="جکوزی"
-    )
-
-    has_sauna: Optional[bool] = Field(
-        None,
-        description="سونا"
-    )
-
-    has_security: Optional[bool] = Field(
-        None,
-        description="نگهبانی"
-    )
-
-    has_janitor: Optional[bool] = Field(
-        None,
-        description="سرایدار"
-    )
-
-    has_conference_hall: Optional[bool] = Field(
-        None,
-        description="سالن اجتماعات"
-    )
-
-    has_gas: Optional[bool] = Field(
-        None,
-        description="گاز"
-    )
-
-    has_electricity: Optional[bool] = Field(
-        None,
-        description="برق"
-    )
-
-    has_water: Optional[bool] = Field(
-        None,
-        description="آب"
-    )
-
-    has_phone: Optional[bool] = Field(
-        None,
-        description="تلفن"
-    )
-
-    has_wastewater: Optional[bool] = Field(
-        None,
-        description="فاضلاب"
-    )
-
-    has_license: Optional[bool] = Field(
-        None,
-        description="دارای جواز"
-    )
-
-    double_glazed_windows: Optional[bool] = Field(
-        None,
-        description="پنجره دو جداره"
-    )
-
-    sound_insulation: Optional[bool] = Field(
-        None,
-        description="عایق صدا"
-    )
-
-    has_well: Optional[bool] = Field(
-        None,
-        description="چاه"
-    )
-
-    agreed_price: Optional[bool] = Field(
-        None,
-        description="قیمت توافقی"
-    )
-
-    urgent: Optional[bool] = Field(
-        None,
-        description="آگهی فوری"
-    )
-
-    under_price: Optional[bool] = Field(
-        None,
-        description="زیر قیمت بازار"
-    )
-
-    exchange: Optional[bool] = Field(
-        None,
-        description="قابل معاوضه"
-    )
-
-    display_in_home: Optional[bool] = Field(
-        None,
-        description="نمایش در صفحه اصلی"
-    )
+    has_parking: Optional[bool] = Field(None, description="Has parking")
+    has_storage: Optional[bool] = Field(None, description="Has storage room")
+    has_elevator: Optional[bool] = Field(None, description="Has elevator")
+    has_balcony: Optional[bool] = Field(None, description="Has balcony")
+    has_pool: Optional[bool] = Field(None, description="Has pool")
+    has_jacuzzi: Optional[bool] = Field(None, description="Has jacuzzi")
+    has_sauna: Optional[bool] = Field(None, description="Has sauna")
+    has_security: Optional[bool] = Field(None, description="Has security / guard")
+    has_janitor: Optional[bool] = Field(None, description="Has janitor")
+    has_conference_hall: Optional[bool] = Field(None, description="Has conference hall")
+    has_gas: Optional[bool] = Field(None, description="Has gas")
+    has_electricity: Optional[bool] = Field(None, description="Has electricity")
+    has_water: Optional[bool] = Field(None, description="Has water")
+    has_phone: Optional[bool] = Field(None, description="Has phone line")
+    has_wastewater: Optional[bool] = Field(None, description="Has wastewater")
+    has_license: Optional[bool] = Field(None, description="Has building permit")
+    double_glazed_windows: Optional[bool] = Field(None, description="Double-glazed windows")
+    sound_insulation: Optional[bool] = Field(None, description="Sound insulation")
+    has_well: Optional[bool] = Field(None, description="Has well")
+    agreed_price: Optional[bool] = Field(None, description="Price by agreement")
+    urgent: Optional[bool] = Field(None, description="Urgent listing")
+    under_price: Optional[bool] = Field(None, description="Below market price")
+    exchange: Optional[bool] = Field(None, description="Open to exchange")
+    display_in_home: Optional[bool] = Field(None, description="Featured on homepage")
 
     page: Optional[int] = Field(
         1,
-        description="شماره صفحه نتایج (پیش‌فرض: 1)"
+        description="Results page number (default 1)",
     )
 
     page_size: Optional[int] = Field(
         5,
-        description="تعداد نتایج در هر صفحه (پیش‌فرض عامل: 5، حداکثر API: 100)"
+        description="Results per page (agent default 5, API max 100)",
     )
 
     sort_by: Optional[str] = Field(
         "-created_at",
-        description="مرتب‌سازی: created_at, -created_at, price, -price, measure, -measure, _score"
+        description="Sort: created_at, -created_at, price, -price, measure, -measure, _score",
     )
 
 class ContextNameParams(BaseModel):
