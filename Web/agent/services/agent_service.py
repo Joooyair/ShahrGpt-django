@@ -2,11 +2,11 @@
 Agent entrypoint.
 
 Flow:
-1. Heavy model (gpt-5.1) + tools → decide search_properties / retrieve_context
-2. After a tool runs, we stop the heavy agent graph
+1. Fast model + tools → decide search_properties / retrieve_context
+2. After a tool runs, we stop the agent graph
 3. Final user text comes from either:
    - exact FAQ match (no LLM), or
-   - a lightweight model call with NO tools (titles / FAQ snippets only)
+   - a lightweight model call with NO tools (titles only)
 """
 
 from dataclasses import dataclass
@@ -25,14 +25,14 @@ from ai.agent_factory.agent_logging import (
     log_agent_step,
 )
 from ai.agent_factory.light_reply import write_light_reply
-from ai.config import GAP_GPT_URL
+from ai.config import AGENT_MODEL, GAP_GPT_URL
 from ai.http_client import agent_http_client
 
 from agent.services.history import build_message_history
 
 _agent = create_agent(
     ai_model_url=GAP_GPT_URL,
-    model_name="gpt-5.1",
+    model_name=AGENT_MODEL,
 )
 
 
@@ -58,6 +58,7 @@ async def get_agent_response(user_input: str, history: list | None = None):
     run_kwargs = {"message_history": message_history} if message_history else {}
 
     log_agent_run_start(user_input, len(message_history) // 2)
+    log_agent_step("config", 0.0, detail=f"agent_model={AGENT_MODEL}")
     timer = AgentRunTimer()
 
     async with agent_http_client() as client:

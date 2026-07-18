@@ -25,7 +25,10 @@ AGENT_LOG_FILE = Path(
     os.environ.get("AGENT_LOG_FILE", str(_PROJECT_ROOT / "logs" / "agent.log"))
 )
 
-# Cheap/fast model for the tool-free final explanation (after search or FAQ).
+# Model that picks tools (search / FAQ). Keep this fast — most of user wait is here.
+AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-4o-mini")
+
+# Cheap/fast model for the tool-free final explanation (after search).
 LIGHT_REPLY_MODEL = os.environ.get("LIGHT_REPLY_MODEL", "gpt-4o-mini")
 
 # When FAQ RAG top-hit score is >= this, skip the second LLM and return the FAQ answer.
