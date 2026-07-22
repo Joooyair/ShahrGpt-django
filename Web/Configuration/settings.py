@@ -77,6 +77,8 @@ CSRF_TRUSTED_ORIGINS = [
     
     "https://goooya.ir",
     "https://shahrgpt.goooya.ir",
+    "https://shahrgpt.com",
+    "https://www.shahrgpt.com",
 ]
 
 # CORS configuration
