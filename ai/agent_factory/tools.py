@@ -74,7 +74,7 @@ async def load_faq_contexts(
     deps: AgentDeps,
     *,
     collection_name: str = "FAQ",
-    limit: int = 5,
+    limit: int = 3,
 ) -> list[str]:
     """Embed + search FAQ for retrieve_context."""
     started_at = monotonic()

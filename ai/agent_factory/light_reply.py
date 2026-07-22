@@ -15,19 +15,34 @@ from dataclasses import dataclass
 
 import httpx
 
-from ai.config import FAQ_REPLY_MODEL, GAP_GPT_URL, LIGHT_REPLY_MODEL
+from ai.config import (
+    FAQ_REPLY_MODEL,
+    GAP_GPT_URL,
+    LIGHT_REPLY_MODEL,
+    LIGHT_REPLY_REASONING_EFFORT,
+)
 from ai.agent_factory.usage_logging import UsageSnapshot, snapshot_from_openai_usage
 
 _FAQ_SYSTEM = """\
-You are Gooya's real-estate assistant (Persian).
-You receive several FAQ snippets (Q/A). Write one helpful answer for the user.
+You are Gooya's real-estate assistant. Reply in professional Persian
+(ادبی و مؤدبانه، خطاب با «شما» — نه لحن خودمانی یا محاوره‌ای).
+
+You get a few FAQ snippets (Q/A). Write a clear, polished answer for the user.
+
 Rules:
-- Persian only, clear and practical (a few short sentences is fine).
-- Use the snippets that best match the user's intent; ignore irrelevant ones.
-- For how-to questions (چجوری / چگونه / چطور), prefer procedural / how-to snippets
-  over yes/no disclaimer snippets.
-- Do not invent facts that are not in the snippets.
-- Plain text only. No JSON or markdown fences.
+- Persian only; formal professional tone. Avoid slang and spoken shortenings
+  (e.g. avoid «اینه»، «بهت»، «می‌کنه»، «می‌شن» — use complete formal forms).
+- Answer the user's actual question. Ground every claim in the snippets —
+  do not invent facts, numbers, policies, or services that are not there.
+- When the snippets contain useful detail, you may write a fuller reply
+  (a short paragraph or a few sentences) and weave in relevant points smoothly.
+- Prefer the best-matching snippet(s); skip irrelevant ones. Do not force every
+  snippet in, and do not stitch FAQ sentences into a checklist of capabilities.
+- For how-to questions (چجوری / چگونه / چطور), prefer procedural snippets over
+  yes/no disclaimers, and explain the steps clearly when the snippets allow it.
+- If snippets are thin or off-topic, keep the answer short and honest rather than
+  padding with guesses.
+- Plain text only. No JSON, bullets, or markdown fences.
 """
 
 _SEARCH_SYSTEM = """\
@@ -57,8 +72,12 @@ def _faq_user_message(user_input: str, contexts: list[str]) -> str:
     )
     return (
         f"User asked: {user_input}\n\n"
-        f"FAQ snippets:\n{numbered}\n\n"
-        "Answer the user's question using the most relevant snippet(s)."
+        f"FAQ snippets (best first):\n{numbered}\n\n"
+        "Write a professional formal Persian reply (شما), "
+        "grounded only in these snippets. "
+        "Use as much relevant detail as the snippets provide; "
+        "do not invent anything missing from them. "
+        "Skip irrelevant snippets. Avoid colloquial spoken Persian."
     )
 
 
@@ -91,6 +110,12 @@ def _search_user_message(
     )
 
 
+def _uses_reasoning_effort(model: str) -> bool:
+    """GPT-5 / o-series accept reasoning_effort; sampling params often rejected."""
+    name = model.lower()
+    return name.startswith("gpt-5") or name.startswith("o1") or name.startswith("o3") or name.startswith("o4")
+
+
 async def _chat_completion(
     client: httpx.AsyncClient,
     *,
@@ -99,9 +124,24 @@ async def _chat_completion(
     user: str,
     timeout_s: float,
     temperature: float,
+    reasoning_effort: str | None = None,
 ) -> LightReplyResult:
     api_key = os.getenv("GAP_GPT_API_KEY")
     url = GAP_GPT_URL.rstrip("/") + "/chat/completions"
+
+    payload: dict = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ],
+    }
+    # Chat Completions: top-level reasoning_effort (not reasoning.effort).
+    # Keep light replies fast — "minimal" / "low", not medium/high.
+    if reasoning_effort and _uses_reasoning_effort(model):
+        payload["reasoning_effort"] = reasoning_effort
+    else:
+        payload["temperature"] = temperature
 
     response = await client.post(
         url,
@@ -109,14 +149,7 @@ async def _chat_completion(
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         },
-        json={
-            "model": model,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-            "temperature": temperature,
-        },
+        json=payload,
         timeout=timeout_s,
     )
     response.raise_for_status()
@@ -149,6 +182,7 @@ async def write_faq_reply(
         user=_faq_user_message(user_input, faq_contexts),
         timeout_s=timeout_s,
         temperature=0.4,
+        reasoning_effort=LIGHT_REPLY_REASONING_EFFORT,
     )
 
 
@@ -167,4 +201,5 @@ async def write_search_reply(
         user=_search_user_message(user_input, titles, history),
         timeout_s=timeout_s,
         temperature=0.5,
+        reasoning_effort=LIGHT_REPLY_REASONING_EFFORT,
     )

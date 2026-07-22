@@ -3,13 +3,13 @@
 import os
 
 from pydantic_ai import Agent
-from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.openai import OpenAIProvider
 
 from ai.agent_factory.tools import search_properties, retrieve_context
 from ai.agent_factory.param_types import NormalResponse
 from ai.agent_factory.deps import AgentDeps
-from ai.config import system_prompt_path, business_context_path
+from ai.config import AGENT_REASONING_EFFORT, system_prompt_path, business_context_path
 
 with open(system_prompt_path, "r", encoding="utf-8") as file:
     systemPrompt = file.read()
@@ -29,6 +29,13 @@ def create_agent(
     provider = OpenAIProvider(ai_model_url, api_key)
     model = OpenAIChatModel(model_name, provider=provider)
 
+    model_settings = None
+    name = model_name.lower()
+    if name.startswith("gpt-5") or name.startswith(("o1", "o3", "o4")):
+        model_settings = OpenAIChatModelSettings(
+            openai_reasoning_effort=AGENT_REASONING_EFFORT,
+        )
+
     return Agent(
         model,
         instructions=[systemPrompt, businessContext],
@@ -36,4 +43,5 @@ def create_agent(
         deps_type=AgentDeps,
         # Used only when no tool runs; after tools, agent_service builds the text.
         output_type=NormalResponse,
+        model_settings=model_settings,
     )

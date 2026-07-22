@@ -51,13 +51,23 @@ LLM_CACHED_INPUT_USD_PER_1M = float(
 )
 
 # Router model: picks tools (search / FAQ). Most of user wait is often here.
-AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-4o-mini")
+AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-5-mini")
+
+# Router reasoning depth (pydantic-ai openai_reasoning_effort).
+# "low" keeps tool-routing snappy; use "minimal" if GapGPT accepts it.
+AGENT_REASONING_EFFORT = os.environ.get("AGENT_REASONING_EFFORT", "low")
 
 # Second-pass model for property-search explanations (no tools).
-LIGHT_REPLY_MODEL = os.environ.get("LIGHT_REPLY_MODEL", "gpt-4o-mini")
+LIGHT_REPLY_MODEL = os.environ.get("LIGHT_REPLY_MODEL", "gpt-5-nano")
 
-# Second-pass model for FAQ answers (no tools). Stronger than search by default.
-FAQ_REPLY_MODEL = os.environ.get("FAQ_REPLY_MODEL", "gpt-4o")
+# Second-pass model for FAQ answers (no tools).
+FAQ_REPLY_MODEL = os.environ.get("FAQ_REPLY_MODEL", "gpt-5-mini")
+
+# GPT-5 reasoning depth for light replies (Chat Completions: reasoning_effort).
+# Use "minimal" (or "low") so nano stays fast/cheap; avoid medium/high here.
+LIGHT_REPLY_REASONING_EFFORT = os.environ.get(
+    "LIGHT_REPLY_REASONING_EFFORT", "minimal"
+)
 
 # embeddingUrl = "http://127.0.0.1:11434"
 # qdrantUrl = "http://localhost:6333"

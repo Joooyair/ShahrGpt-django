@@ -13,7 +13,7 @@ import time
 
 from ai.agent_factory.factory import create_agent
 from ai.agent_factory.deps import AgentDeps
-from ai.config import GAP_GPT_URL
+from ai.config import AGENT_MODEL, GAP_GPT_URL
 from ai.http_client import agent_http_client
 
 api_key = os.getenv("GAP_GPT_API_KEY")
@@ -21,7 +21,7 @@ api_key = os.getenv("GAP_GPT_API_KEY")
 agent = create_agent(
     ai_model_url=GAP_GPT_URL,
     api_key=api_key,
-    model_name="gpt-4o-mini",
+    model_name=AGENT_MODEL,
 )
 
 user_input = "آپارتمان یک خوابه زیر ۵ میلیارد با پارکینگ میخوام"
