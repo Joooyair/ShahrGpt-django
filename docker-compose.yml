@@ -12,7 +12,7 @@ services:
     
     command:   
       sh -c "python Web/manage.py collectstatic --noinput &&
-            uvicorn Configuration.asgi:application --host 0.0.0.0 --port 8020"
+            uvicorn Configuration.asgi:application --host 0.0.0.0 --port 8020 --reload --reload-dir /ShahrGpt/Web --reload-dir /ShahrGpt/ai"
     environment:
       # web-layer
       - PYTHONPATH=/ShahrGpt/Web 
@@ -30,6 +30,9 @@ services:
       - DB_PASSWORD=${DB_PASSWORD}
       - DB_PORT=5432
     volumes:
+      # Live source mounts (dev): edit locally without rebuilding the image.
+      - ./Web:/ShahrGpt/Web
+      - ./ai:/ShahrGpt/ai
       - ./logs:/ShahrGpt/logs
     depends_on:
       - redis
