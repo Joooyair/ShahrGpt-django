@@ -4,7 +4,58 @@ Gooya’s real-estate chat assistant. This folder is the brain; Django’s `Web/
 
 Persian version: [`README.fa.md`](./README.fa.md)
 
-Start here if you are new: **[Request cycle](#request-cycle)** → **[Three reply paths](#three-reply-paths)** → **[Key files](#key-files)**.
+Start here if you are new: **[Plain language](#plain-language)** → **[Try one request](#try-one-request)** → **[Request cycle](#request-cycle)** → **[Three reply paths](#three-reply-paths)** → **[Key files](#key-files)**.
+
+---
+
+## Plain language
+
+These terms show up a lot in this folder. Plain meaning first:
+
+| Term | Plain meaning |
+|------|----------------|
+| **Router** | The first LLM call. It only chooses: search listings, fetch FAQ, or answer briefly with no tool. |
+| **Tool** | A Python function the router can call (`search_properties` or `retrieve_context`). |
+| **AgentDeps** | A small object for *this one request*. Tools put results here; the service reads them. Not a database. |
+| **Graph step** | One tick of the agent loop (ask the model → maybe run a tool → ask again). We often stop early after a tool. |
+| **Light reply / second-pass** | A separate LLM call with **no tools**. It only writes the final Persian sentence from tool results. |
+| **Early exit** | After a tool fills `AgentDeps`, we stop the router and build the user-facing reply ourselves. |
+
+---
+
+## Try one request
+
+Endpoint: `POST /agent/response/` with body `{"user_input": "..."}` (optional `history`).  
+With `AGENT_LOGGING=true`, the log line `final response type: …` tells you which path ran.
+
+### 1) FAQ — `گویا چیه`
+
+| | |
+|--|--|
+| **Path** | FAQ |
+| **Log** | `FAQ light reply` + `faq_reply_llm … model=gpt-4o` |
+| **What happens** | Router calls `retrieve_context` → Qdrant FAQ snippets → second LLM writes the answer |
+| **Open these files** | 1. `Web/agent/services/agent_service.py` (`_run_router_then_reply`, `_faq_explanation`) · 2. `ai/agent_factory/tools.py` (`retrieve_context`) · 3. `ai/agent_factory/light_reply.py` (`write_faq_reply`) · 4. `ai/config.py` (`FAQ_REPLY_MODEL`) |
+
+### 2) Property search — `آپارتمان اجاره‌ای در دماوند`
+
+| | |
+|--|--|
+| **Path** | Search |
+| **Log** | `property search` + `search_reply_llm … model=gpt-4o-mini` |
+| **What happens** | Router calls `search_properties` → Gooya API listings → second LLM writes a short explanation next to the cards |
+| **Open these files** | 1. `agent_service.py` (`_search_explanation`) · 2. `tools.py` (`search_properties`) · 3. `light_reply.py` (`write_search_reply`) · 4. `ai/agent_factory/search_params.py` (filters the router fills) |
+
+### 3) No tool — `سلام`
+
+| | |
+|--|--|
+| **Path** | Text only |
+| **Log** | `text only` (no `call_tools[…]`) |
+| **What happens** | Router answers directly; no search, no FAQ, no second LLM |
+| **Open these files** | 1. `agent_service.py` (end of `_run_router_then_reply`, no-tool branch) · 2. `ai/agent_factory/systemPrompt.txt` |
+
+After one successful turn, skim `logs/agent.log` and one line in `logs/agent_usage.jsonl` (`path`, `calls[].model`).
 
 ---
 
@@ -23,7 +74,7 @@ agent_service.get_agent_response
         │
         ├─ build message history (last N turns)
         ├─ open shared httpx client
-        └─ AgentDeps (empty side-effect bag)
+        └─ AgentDeps (empty bag for this request’s tool results)
                 │
                 ▼
         ┌───────────────────────────────────────┐
@@ -36,7 +87,7 @@ agent_service.get_agent_response
                 │
                 │  tool runs → writes into AgentDeps
                 ▼
-        Service checks deps after each graph step
+        Service checks deps after each router step
                 │
         ┌───────┼───────────────────────────────┐
         │       │                               │
@@ -63,8 +114,8 @@ agent_service.get_agent_response
 | 3 | `get_agent_response` | Create `AgentDeps`, run `_run_router_then_reply`. |
 | 4 | Router (`factory.create_agent`) | LLM reads prompts + tools. Chooses search, FAQ, or plain text. |
 | 5 | Tool (if any) | Fetches data and **stores it on `AgentDeps`**. Does not craft the final user sentence. |
-| 6 | Early exit | Service sees `search_was_called` or `faq_contexts` and **stops** the agent graph. |
-| 7 | Reply builder | Second LLM (search titles / FAQ snippets), or router text (no tool). |
+| 6 | Early exit | Service sees `search_was_called` or `faq_contexts` and **stops** the agent loop. |
+| 7 | Reply builder (light reply) | Second LLM writes the final sentence from search titles / FAQ snippets, or we use the router’s text when no tool ran. |
 | 8 | `build_agent_payload` | Attach listing cards when search ran; return JSON. |
 
 **Important:** After a tool runs, the router is *not* trusted to write the long user-facing answer. That is intentional (faster + more consistent). Prompts tell the model: pick the tool and fill params accurately.
@@ -112,16 +163,16 @@ agent_service.get_agent_response
 
 ## Why `AgentDeps` exists
 
-`AgentDeps` is per-request shared state between tools and the service:
+`AgentDeps` is shared state for **one HTTP request**: tools write results into it; the service reads those results and decides what to do next.
 
 | Field | Set by | Meaning |
 |--------|--------|---------|
 | `http_client` | service | Shared async HTTP client |
 | `search_was_called` | `search_properties` | Search path; stop router |
 | `properties` | `search_properties` | Listing cards for the API |
-| `faq_contexts` | `retrieve_context` | Q/A snippets for FAQ reply LLM |
+| `faq_contexts` | `retrieve_context` | Q/A snippets for the FAQ reply LLM |
 
-The service polls these flags after every pydantic-ai graph step. That early-exit is the main “clever” bit juniors should learn first — see `_run_router_then_reply` in `Web/agent/services/agent_service.py`.
+After every router step, the service checks these flags. If a tool filled them, we **early-exit** (stop the loop) and call the light-reply helper. That pattern is the main “clever” bit juniors should learn first — see `_run_router_then_reply` in `Web/agent/services/agent_service.py`.
 
 ---
 
@@ -168,8 +219,8 @@ Web/agent/
 | `Web/agent/services/agent_service.py` | **Orchestrator** — read this first |
 | `ai/agent_factory/factory.py` | Creates router agent |
 | `ai/agent_factory/tools.py` | Tools: Gooya search + FAQ RAG |
-| `ai/agent_factory/deps.py` | Side-effect bag |
-| `ai/agent_factory/light_reply.py` | FAQ + search second LLM |
+| `ai/agent_factory/deps.py` | Per-request bag for tool results (`AgentDeps`) |
+| `ai/agent_factory/light_reply.py` | Second-pass LLM: FAQ + search final sentences |
 | `ai/agent_factory/usage_logging.py` | Token / cost JSONL logger |
 | `ai/agent_factory/systemPrompt.txt` | What the router is allowed to do |
 | `ai/config.py` | `AGENT_MODEL`, `LIGHT_REPLY_MODEL`, `FAQ_REPLY_MODEL`, URLs |
@@ -200,7 +251,7 @@ Docker Compose bind-mounts `./logs` into the container so usage files survive re
 
 ## Token / cost usage log
 
-Each successful agent turn appends one JSON line to `logs/agent_usage.jsonl` (router + optional light-reply calls, estimated USD, process counters since worker start). Costs are **estimates** from the env rates above — align them with GapGPT pricing when you have it.
+Each successful agent turn appends one JSON line to `logs/agent_usage.jsonl` (router + optional second-pass / light-reply calls, estimated USD, process counters since worker start). Costs are **estimates** from the env rates above — align them with GapGPT pricing when you have it.
 
 Example line fields: `path` (`search`/`faq`/`text`), `calls[]`, `totals`, `process.requests_per_usd`.
 
@@ -220,10 +271,10 @@ python -c "import json; p='logs/agent_usage.jsonl'; rows=[json.loads(l) for l in
    - `call_tools[search_properties]` / `retrieve_context` → tool / network / embed
    - `faq_reply_llm` / `search_reply_llm` → final text builder
 3. Confirm which path ran (`property search` vs `FAQ light reply` vs `text only` at run end).
-4. Check `logs/agent_usage.jsonl` for tokens / estimated cost on that turn.
+4. Check `logs/agent_usage.jsonl` for tokens / estimated cost on that turn (and `calls[].model` for which model each call used).
 
 ---
 
 ## Mental model (one sentence)
 
-**Router picks a tool and fills params; tools fetch and stash data on `AgentDeps`; the service stops the router and builds the final sentence.**
+**Router picks a tool and fills params; tools fetch data and put it on `AgentDeps`; the service stops the router and a second LLM (or the router’s short text) writes the final sentence.**
