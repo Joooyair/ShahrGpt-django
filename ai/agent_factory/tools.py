@@ -74,7 +74,7 @@ async def load_faq_contexts(
     deps: AgentDeps,
     *,
     collection_name: str = "FAQ",
-    limit: int = 3,
+    limit: int = 5,
 ) -> list[str]:
     """Embed + search FAQ for retrieve_context."""
     started_at = monotonic()
@@ -156,7 +156,6 @@ async def search_properties(
     searching_url = gooya_api_base_url + "api/search/properties/"
     query_params = request_params.model_dump(exclude_none=True)
 
-    # Guard: models often put rental budgets in max_price; fix before calling the API.
     if query_params.get("transaction_type") == "rent":
         if "max_price" in query_params and "max_rent" not in query_params:
             query_params["max_rent"] = query_params.pop("max_price")

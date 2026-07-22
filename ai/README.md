@@ -45,8 +45,8 @@ agent_service.get_agent_response
    filled     filled                       ran
         │       │                               │
         ▼       ▼                               ▼
-   Persian    write_faq_reply              use router’s
-   template   (LIGHT_REPLY_MODEL)          NormalResponse
+   write_search_reply   write_faq_reply              use router’s
+   (LIGHT_REPLY_MODEL)  (LIGHT_REPLY_MODEL)          NormalResponse
         │       │                               │
         └───────┴───────────────────────────────┘
                         │
@@ -64,7 +64,7 @@ agent_service.get_agent_response
 | 4 | Router (`factory.create_agent`) | LLM reads prompts + tools. Chooses search, FAQ, or plain text. |
 | 5 | Tool (if any) | Fetches data and **stores it on `AgentDeps`**. Does not craft the final user sentence. |
 | 6 | Early exit | Service sees `search_was_called` or `faq_contexts` and **stops** the agent graph. |
-| 7 | Reply builder | Template (search), second LLM (FAQ), or router text (no tool). |
+| 7 | Reply builder | Second LLM (search titles / FAQ snippets), or router text (no tool). |
 | 8 | `build_agent_payload` | Attach listing cards when search ran; return JSON. |
 
 **Important:** After a tool runs, the router is *not* trusted to write the long user-facing answer. That is intentional (faster + more consistent). Prompts tell the model: pick the tool and fill params accurately.
@@ -78,13 +78,14 @@ agent_service.get_agent_response
 1. Router calls `search_properties` with `PropertySearchRequestParams`.
 2. Tool hits Gooya `api/search/properties/`, maps results into listing cards.
 3. Sets `deps.search_was_called = True` and `deps.properties = [...]`.
-4. Service returns a **fixed Persian template** (no second LLM).
-5. Payload:
+4. Service calls `light_reply.write_search_reply` (cheap model; titles + user input + history).
+5. On LLM failure, falls back to a short Persian template.
+6. Payload:
 
 ```json
 {
   "properties": [ { "title", "image_url", "price", ... } ],
-  "explanation": "N ملک پیدا شد. ..."
+  "explanation": "..."
 }
 ```
 
@@ -138,7 +139,8 @@ ai/
     business_context.txt    short business framing
     tools.py                search_properties, retrieve_context
     deps.py                 AgentDeps
-    light_reply.py          FAQ second-pass LLM
+    light_reply.py          FAQ / search second-pass LLM
+    usage_logging.py        Token / cost JSONL logger
     search_params.py        Gooya filter schema (LLM-filled)
     response_types.py       NormalResponse, listing cards, …
     param_types.py          re-exports (backward compatible)
@@ -167,7 +169,8 @@ Web/agent/
 | `ai/agent_factory/factory.py` | Creates router agent |
 | `ai/agent_factory/tools.py` | Tools: Gooya search + FAQ RAG |
 | `ai/agent_factory/deps.py` | Side-effect bag |
-| `ai/agent_factory/light_reply.py` | FAQ-only second LLM |
+| `ai/agent_factory/light_reply.py` | FAQ + search second LLM |
+| `ai/agent_factory/usage_logging.py` | Token / cost JSONL logger |
 | `ai/agent_factory/systemPrompt.txt` | What the router is allowed to do |
 | `ai/config.py` | `AGENT_MODEL`, `LIGHT_REPLY_MODEL`, URLs |
 
@@ -179,11 +182,32 @@ Web/agent/
 |------|---------|
 | `GAP_GPT_API_KEY` | LLM API key (GapGPT OpenAI-compatible) |
 | `AGENT_MODEL` | Router / tool-picker model (default `gpt-4o-mini`) |
-| `LIGHT_REPLY_MODEL` | FAQ reply model (default `gpt-4o-mini`) |
+| `LIGHT_REPLY_MODEL` | FAQ / search reply model (default `gpt-4o-mini`) |
 | `EMBEDDING_URL` | Embedding service for FAQ |
 | `QDRANT_URL` | Vector DB for FAQ |
 | `AGENT_LOGGING` | `true` → step timings to console + log file |
 | `AGENT_LOG_FILE` | Override log path (default `logs/agent.log`) |
+| `AGENT_USAGE_LOGGING` | Token/cost JSONL (default `true`) |
+| `AGENT_USAGE_LOG_FILE` | Override path (default `logs/agent_usage.jsonl`) |
+| `LLM_INPUT_USD_PER_1M` | Estimated $/1M input tokens (default `0.15`) |
+| `LLM_OUTPUT_USD_PER_1M` | Estimated $/1M output tokens (default `0.60`) |
+| `LLM_CACHED_INPUT_USD_PER_1M` | Estimated $/1M cached input (default `0.075`) |
+
+Docker Compose bind-mounts `./logs` into the container so usage files survive rebuilds.
+
+---
+
+## Token / cost usage log
+
+Each successful agent turn appends one JSON line to `logs/agent_usage.jsonl` (router + optional light-reply calls, estimated USD, process counters since worker start). Costs are **estimates** from the env rates above — align them with GapGPT pricing when you have it.
+
+Example line fields: `path` (`search`/`faq`/`text`), `calls[]`, `totals`, `process.requests_per_usd`.
+
+Sum across the whole file (requests per $1 over all history):
+
+```bash
+python -c "import json; p='logs/agent_usage.jsonl'; rows=[json.loads(l) for l in open(p,encoding='utf-8') if l.strip()]; n=len(rows); u=sum(r['totals']['usd'] for r in rows); print(f'{n} requests, ${u:.6f} total, {n/u:.1f} req per $1' if u else f'{n} requests, $0')"
+```
 
 ---
 
@@ -193,8 +217,9 @@ Web/agent/
 2. In the log, check the timing summary:
    - `llm_model_request` → router wait
    - `call_tools[search_properties]` / `retrieve_context` → tool / network / embed
-   - `faq_reply_llm` / `search_reply_template` → final text builder
+   - `faq_reply_llm` / `search_reply_llm` → final text builder
 3. Confirm which path ran (`property search` vs `FAQ light reply` vs `text only` at run end).
+4. Check `logs/agent_usage.jsonl` for tokens / estimated cost on that turn.
 
 ---
 

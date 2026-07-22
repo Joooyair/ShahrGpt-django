@@ -28,10 +28,32 @@ AGENT_LOG_FILE = Path(
     os.environ.get("AGENT_LOG_FILE", str(_PROJECT_ROOT / "logs" / "agent.log"))
 )
 
+# Per-request token/cost JSONL (one object per line). Default on; set false to disable.
+AGENT_USAGE_LOGGING_ENABLED = os.environ.get("AGENT_USAGE_LOGGING", "true").lower() in (
+    "1",
+    "true",
+    "yes",
+    "on",
+)
+AGENT_USAGE_LOG_FILE = Path(
+    os.environ.get(
+        "AGENT_USAGE_LOG_FILE",
+        str(_PROJECT_ROOT / "logs" / "agent_usage.jsonl"),
+    )
+)
+
+# Estimated USD per 1M tokens (GapGPT may differ; used for relative cost only).
+# Defaults approximate OpenAI gpt-4o-mini list prices.
+LLM_INPUT_USD_PER_1M = float(os.environ.get("LLM_INPUT_USD_PER_1M", "0.15"))
+LLM_OUTPUT_USD_PER_1M = float(os.environ.get("LLM_OUTPUT_USD_PER_1M", "0.60"))
+LLM_CACHED_INPUT_USD_PER_1M = float(
+    os.environ.get("LLM_CACHED_INPUT_USD_PER_1M", "0.075")
+)
+
 # Router model: picks tools (search / FAQ). Most of user wait is often here.
 AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-4o-mini")
 
-# Second-pass model for FAQ answers only (no tools). Search uses a template.
+# Second-pass model for FAQ + search explanations (no tools).
 LIGHT_REPLY_MODEL = os.environ.get("LIGHT_REPLY_MODEL", "gpt-4o-mini")
 
 # embeddingUrl = "http://127.0.0.1:11434"

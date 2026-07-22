@@ -45,8 +45,8 @@ agent_service.get_agent_response
    شده                                        اجرا نشده
         │       │                               │
         ▼       ▼                               ▼
-   قالب فارسی  write_faq_reply              متن خودِ روتر
-   ثابت        (LIGHT_REPLY_MODEL)          NormalResponse
+   write_search_reply   write_faq_reply              متن خودِ روتر
+   (LIGHT_REPLY_MODEL)  (LIGHT_REPLY_MODEL)          NormalResponse
         │       │                               │
         └───────┴───────────────────────────────┘
                         │
@@ -64,7 +64,7 @@ agent_service.get_agent_response
 | 4 | روتر (`factory.create_agent`) | مدل پرامپت‌ها و ابزارها را می‌خواند. جستجو، FAQ، یا متن ساده را انتخاب می‌کند. |
 | 5 | ابزار (اگر باشد) | داده را می‌گیرد و **روی `AgentDeps` ذخیره می‌کند**. جمله نهایی کاربر را نمی‌سازد. |
 | 6 | خروج زودهنگام | سرویس `search_was_called` یا `faq_contexts` را می‌بیند و **گراف ایجنت را متوقف** می‌کند. |
-| 7 | سازنده پاسخ | قالب (جستجو)، LLM دوم (FAQ)، یا متن روتر (بدون ابزار). |
+| 7 | سازنده پاسخ | LLM دوم (عناوین جستجو / اسنیپت FAQ)، یا متن روتر (بدون ابزار). |
 | 8 | `build_agent_payload` | در صورت جستجو، کارت‌های ملک را ضمیمه می‌کند و JSON برمی‌گرداند. |
 
 **نکته مهم:** بعد از اجرای ابزار، به روتر برای نوشتن پاسخ بلند کاربر اعتماد نمی‌کنیم. این عمدی است (سریع‌تر و یکنواخت‌تر). پرامپت به مدل می‌گوید: ابزار درست را انتخاب کن و پارامترها را دقیق پر کن.
@@ -78,13 +78,14 @@ agent_service.get_agent_response
 1. روتر `search_properties` را با `PropertySearchRequestParams` صدا می‌زند.
 2. ابزار به API گویا (`api/search/properties/`) می‌زند و نتایج را به کارت ملک نگاشت می‌کند.
 3. `deps.search_was_called = True` و `deps.properties = [...]` را ست می‌کند.
-4. سرویس یک **قالب فارسی ثابت** برمی‌گرداند (بدون LLM دوم).
-5. بدنه پاسخ:
+4. سرویس `light_reply.write_search_reply` را صدا می‌زند (مدل ارزان؛ عناوین + پیام کاربر + تاریخچه).
+5. اگر LLM خطا بدهد، به یک قالب کوتاه فارسی برمی‌گردد.
+6. بدنه پاسخ:
 
 ```json
 {
   "properties": [ { "title", "image_url", "price", ... } ],
-  "explanation": "N ملک پیدا شد. ..."
+  "explanation": "..."
 }
 ```
 
@@ -138,7 +139,8 @@ ai/
     business_context.txt    چارچوب کوتاه کسب‌وکار
     tools.py                search_properties، retrieve_context
     deps.py                 AgentDeps
-    light_reply.py          LLM پاس دوم مخصوص FAQ
+    light_reply.py          LLM پاس دوم برای FAQ و جستجو
+    usage_logging.py        لاگ JSONL توکن / هزینه
     search_params.py        اسکیمای فیلتر گویا (پر‌شده توسط LLM)
     response_types.py       NormalResponse، کارت ملک، …
     param_types.py          re-export (سازگاری عقب‌رو)
@@ -167,7 +169,8 @@ Web/agent/
 | `ai/agent_factory/factory.py` | ساخت ایجنت روتر |
 | `ai/agent_factory/tools.py` | ابزارها: جستجوی گویا + FAQ RAG |
 | `ai/agent_factory/deps.py` | کیسه عوارض جانبی |
-| `ai/agent_factory/light_reply.py` | LLM دوم فقط برای FAQ |
+| `ai/agent_factory/light_reply.py` | LLM دوم برای FAQ و جستجو |
+| `ai/agent_factory/usage_logging.py` | لاگر JSONL توکن / هزینه |
 | `ai/agent_factory/systemPrompt.txt` | روتر اجازه چه کاری دارد |
 | `ai/config.py` | `AGENT_MODEL`، `LIGHT_REPLY_MODEL`، URLها |
 
@@ -179,11 +182,30 @@ Web/agent/
 |------|---------|
 | `GAP_GPT_API_KEY` | کلید API مدل (GapGPT سازگار با OpenAI) |
 | `AGENT_MODEL` | مدل روتر / انتخاب ابزار (پیش‌فرض `gpt-4o-mini`) |
-| `LIGHT_REPLY_MODEL` | مدل پاسخ FAQ (پیش‌فرض `gpt-4o-mini`) |
+| `LIGHT_REPLY_MODEL` | مدل پاسخ FAQ / جستجو (پیش‌فرض `gpt-4o-mini`) |
 | `EMBEDDING_URL` | سرویس embedding برای FAQ |
 | `QDRANT_URL` | دیتابیس برداری FAQ |
 | `AGENT_LOGGING` | `true` → زمان‌بندی گام‌ها در کنسول + فایل لاگ |
 | `AGENT_LOG_FILE` | مسیر سفارشی لاگ (پیش‌فرض `logs/agent.log`) |
+| `AGENT_USAGE_LOGGING` | JSONL توکن/هزینه (پیش‌فرض `true`) |
+| `AGENT_USAGE_LOG_FILE` | مسیر سفارشی (پیش‌فرض `logs/agent_usage.jsonl`) |
+| `LLM_INPUT_USD_PER_1M` | تخمین $/۱M توکن ورودی (پیش‌فرض `0.15`) |
+| `LLM_OUTPUT_USD_PER_1M` | تخمین $/۱M توکن خروجی (پیش‌فرض `0.60`) |
+| `LLM_CACHED_INPUT_USD_PER_1M` | تخمین $/۱M ورودی کش‌شده (پیش‌فرض `0.075`) |
+
+Docker Compose پوشه `./logs` را به کانتینر mount می‌کند تا فایل‌ها بعد از rebuild باقی بمانند.
+
+---
+
+## لاگ توکن / هزینه
+
+هر نوبت موفق ایجنت یک خط JSON به `logs/agent_usage.jsonl` اضافه می‌کند (روتر + در صورت وجود light-reply، USD تخمینی، شمارنده‌های process از شروع worker). هزینه‌ها **تخمینی** هستند؛ نرخ‌ها را با قیمت GapGPT هم‌تراز کنید.
+
+جمع روی کل فایل (تعداد درخواست به ازای هر ۱ دلار در کل تاریخچه):
+
+```bash
+python -c "import json; p='logs/agent_usage.jsonl'; rows=[json.loads(l) for l in open(p,encoding='utf-8') if l.strip()]; n=len(rows); u=sum(r['totals']['usd'] for r in rows); print(f'{n} requests, ${u:.6f} total, {n/u:.1f} req per $1' if u else f'{n} requests, $0')"
+```
 
 ---
 
@@ -193,8 +215,9 @@ Web/agent/
 2. در لاگ، خلاصه زمان‌بندی را ببینید:
    - `llm_model_request` → انتظار روتر
    - `call_tools[search_properties]` / `retrieve_context` → ابزار / شبکه / embed
-   - `faq_reply_llm` / `search_reply_template` → سازنده متن نهایی
+   - `faq_reply_llm` / `search_reply_llm` → سازنده متن نهایی
 3. مطمئن شوید کدام مسیر اجرا شده (`property search` یا `FAQ light reply` یا `text only` در پایان ران).
+4. برای توکن / هزینه همان نوبت، `logs/agent_usage.jsonl` را ببینید.
 
 ---
 

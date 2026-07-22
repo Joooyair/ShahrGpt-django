@@ -5,7 +5,7 @@ Pipeline (read this first):
   1. Router LLM + tools  →  may call search_properties or retrieve_context
   2. Tool writes results onto AgentDeps (listings or FAQ snippets)
   3. We STOP the router graph and build the user-facing explanation:
-       - search  → fixed Persian template (cards are already in the JSON)
+       - search  → cheap second LLM over listing titles (+ history)
        - FAQ     → cheap second LLM over the retrieved Q/A snippets
        - no tool → use the router's own NormalResponse text
 """
@@ -25,8 +25,12 @@ from ai.agent_factory.agent_logging import (
     log_agent_run_finish,
     log_agent_step,
 )
-from ai.agent_factory.light_reply import write_faq_reply
-from ai.config import AGENT_MODEL, GAP_GPT_URL
+from ai.agent_factory.light_reply import write_faq_reply, write_search_reply
+from ai.agent_factory.usage_logging import (
+    flush_usage_record,
+    log_usage_summary_to_agent_log,
+)
+from ai.config import AGENT_MODEL, GAP_GPT_URL, LIGHT_REPLY_MODEL
 from ai.http_client import agent_http_client
 
 from agent.services.history import build_message_history
@@ -56,8 +60,44 @@ def build_agent_payload(output: dict, deps: AgentDeps) -> dict:
     return output
 
 
+def _reply_path(deps: AgentDeps) -> str:
+    if deps.search_was_called:
+        return "search"
+    if deps.faq_contexts:
+        return "faq"
+    return "text"
+
+
+def _record_router_usage(deps: AgentDeps, agent_run) -> None:
+    usage = None
+    try:
+        usage = agent_run.usage()
+    except Exception:
+        usage = getattr(agent_run, "usage", None)
+        if callable(usage):
+            try:
+                usage = usage()
+            except Exception:
+                usage = None
+    if usage is not None:
+        deps.usage.add_from_pydantic_usage("router", AGENT_MODEL, usage)
+
+
+def _search_explanation_fallback(deps: AgentDeps) -> str:
+    if deps.properties:
+        return (
+            f"{len(deps.properties)} ملک پیدا شد. "
+            "محله، متراژ یا بودجه دقیق‌تری مدنظرتون هست؟"
+        )
+    return (
+        "ملکی با این مشخصات پیدا نشد. "
+        "می‌خواید فیلترها را کمی بازتر کنیم؟"
+    )
+
+
 async def get_agent_response(user_input: str, history: list | None = None):
-    message_history = build_message_history(history or [])
+    turns = history or []
+    message_history = build_message_history(turns)
     run_kwargs = {"message_history": message_history} if message_history else {}
 
     log_agent_run_start(user_input, len(message_history) // 2)
@@ -71,12 +111,16 @@ async def get_agent_response(user_input: str, history: list | None = None):
             deps=deps,
             timer=timer,
             client=client,
+            history=turns,
             **run_kwargs,
         )
 
     log_agent_messages(result)
     payload = build_agent_payload(result.output.model_dump(), deps)
     log_agent_run_finish(deps, payload, timer=timer)
+
+    record = flush_usage_record(deps.usage, path=_reply_path(deps))
+    log_usage_summary_to_agent_log(record)
     return payload
 
 
@@ -86,6 +130,7 @@ async def _run_router_then_reply(
     deps: AgentDeps,
     timer: AgentRunTimer,
     client,
+    history: list | None = None,
     **run_kwargs,
 ):
     """Step the router until a tool filled deps, then build the final explanation."""
@@ -97,42 +142,60 @@ async def _run_router_then_reply(
                 next_node = await agent_run.next(next_node)
 
             if deps.search_was_called:
-                explanation = _search_explanation(deps, timer)
+                _record_router_usage(deps, agent_run)
+                explanation = await _search_explanation(
+                    client, user_input, deps, timer, history=history
+                )
                 return AgentResult(output=NormalResponse(explanation=explanation))
 
             if deps.faq_contexts:
+                _record_router_usage(deps, agent_run)
                 explanation = await _faq_explanation(
                     client, user_input, deps, timer
                 )
                 return AgentResult(output=NormalResponse(explanation=explanation))
 
         # No tool ran — router already produced NormalResponse
+        _record_router_usage(deps, agent_run)
         return agent_run.result
 
 
-def _search_explanation(deps: AgentDeps, timer: AgentRunTimer) -> str:
-    """Instant template; listings are already attached in build_agent_payload."""
-    with timer.step("search_reply_template"):
-        if deps.properties:
-            return (
-                f"{len(deps.properties)} ملک پیدا شد. "
-                "محله، متراژ یا بودجه دقیق‌تری مدنظرتون هست؟"
+async def _search_explanation(
+    client,
+    user_input: str,
+    deps: AgentDeps,
+    timer: AgentRunTimer,
+    *,
+    history: list | None = None,
+) -> str:
+    titles = [p.title for p in deps.properties]
+    try:
+        with timer.step("search_reply_llm"):
+            result = await write_search_reply(
+                client,
+                user_input=user_input,
+                titles=titles,
+                history=history,
+                timeout_s=8.0,
             )
-        return (
-            "ملکی با این مشخصات پیدا نشد. "
-            "می‌خواید فیلترها را کمی بازتر کنیم؟"
-        )
+        deps.usage.add_call("light_reply", LIGHT_REPLY_MODEL, result.usage)
+        return result.text
+    except Exception as exc:
+        log_agent_step("search_reply_fallback", 0.0, detail=str(exc))
+        return _search_explanation_fallback(deps)
 
 
 async def _faq_explanation(client, user_input, deps: AgentDeps, timer) -> str:
     try:
         with timer.step("faq_reply_llm"):
-            return await write_faq_reply(
+            result = await write_faq_reply(
                 client,
                 user_input=user_input,
                 faq_contexts=deps.faq_contexts,
                 timeout_s=8.0,
             )
+        deps.usage.add_call("light_reply", LIGHT_REPLY_MODEL, result.usage)
+        return result.text
     except Exception as exc:
         log_agent_step("faq_reply_fallback", 0.0, detail=str(exc))
         first = deps.faq_contexts[0]
