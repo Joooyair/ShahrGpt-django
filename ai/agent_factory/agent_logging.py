@@ -166,15 +166,13 @@ def log_retrieve_context_timing(
     embed_s: Optional[float],
     search_s: Optional[float],
     total_s: float,
-    cache_hit: bool,
 ) -> None:
     if not is_agent_logging_enabled():
         return
 
     _ensure_logging_configured()
     logger.info(
-        "retrieve_context timing: cache_hit=%s embed=%s search=%s total=%.2f s",
-        cache_hit,
+        "retrieve_context timing: embed=%s search=%s total=%.2f s",
         f"{embed_s:.2f} s" if embed_s is not None else "n/a",
         f"{search_s:.2f} s" if search_s is not None else "n/a",
         total_s,
@@ -272,10 +270,10 @@ def log_agent_run_finish(
             "final response type: property search (%s listings)",
             len(deps.properties),
         )
-    elif getattr(deps, "faq_direct_answer", None):
+    elif getattr(deps, "faq_contexts", None):
         logger.info(
-            "final response type: FAQ RAG short-circuit (score=%s)",
-            getattr(deps, "faq_direct_score", None),
+            "final response type: FAQ light reply (%s snippets)",
+            len(deps.faq_contexts),
         )
     else:
         logger.info("final response type: text only")

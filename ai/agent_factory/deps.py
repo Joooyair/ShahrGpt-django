@@ -10,8 +10,5 @@ class AgentDeps:
     http_client: httpx.AsyncClient
     search_was_called: bool = False
     properties: list[PropertySearchResponseParams] = field(default_factory=list)
-    # Strong FAQ hit → return as-is (no second LLM).
-    faq_direct_answer: str | None = None
-    faq_direct_score: float | None = None
-    # Weaker FAQ hits → light model writes the answer from these snippets.
+    # FAQ snippets (Q+A) for the light model to synthesize a reply.
     faq_contexts: list[str] = field(default_factory=list)

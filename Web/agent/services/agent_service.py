@@ -3,10 +3,10 @@ Agent entrypoint.
 
 Flow:
 1. Fast model + tools → decide search_properties / retrieve_context
-2. After a tool runs, we stop the agent graph
-3. Final user text comes from either:
-   - exact FAQ match (no LLM), or
-   - a lightweight model call with NO tools (titles only)
+2. After a tool runs, stop the agent graph
+3. Final user text:
+   - search → light model (titles only)
+   - FAQ → light model synthesizes from all retrieved Q/A snippets
 """
 
 from dataclasses import dataclass
@@ -92,18 +92,7 @@ async def _run_agent_with_timing(
             with timer.step(step_name):
                 next_node = await agent_run.next(next_node)
 
-            # Exact / clear FAQ match → return curated answer (no second LLM)
-            if deps.faq_direct_answer:
-                log_agent_step(
-                    "faq_direct",
-                    0.0,
-                    detail=f"score={deps.faq_direct_score:.3f}",
-                )
-                return DirectAgentResult(
-                    output=NormalResponse(explanation=deps.faq_direct_answer)
-                )
-
-            # After search → light model writes follow-up (no tools)
+            # Property search path unchanged: light reply from titles only
             if deps.search_was_called:
                 explanation = await _light_search_explanation(
                     client, user_input, deps, timer
@@ -112,29 +101,22 @@ async def _run_agent_with_timing(
                     output=NormalResponse(explanation=explanation)
                 )
 
-            # FAQ tool ran but no clear match → use top snippet, never a slow LLM rewrite
+            # FAQ: give all retrieved snippets to the light model
             if deps.faq_contexts:
-                first = deps.faq_contexts[0].removeprefix("Answer: ").strip()
-                log_agent_step("faq_weak_match", 0.0, detail="using top vector hit")
+                explanation = await _light_faq_explanation(
+                    client, user_input, deps, timer
+                )
                 return DirectAgentResult(
-                    output=NormalResponse(explanation=first)
+                    output=NormalResponse(explanation=explanation)
                 )
 
         return agent_run.result
 
 
 async def _light_search_explanation(client, user_input, deps, timer) -> str:
+    """Instant template — listings are already in the API payload; no second GapGPT call."""
     titles = [p.title for p in deps.properties]
-    try:
-        with timer.step("light_reply_search"):
-            return await write_light_reply(
-                client,
-                user_input=user_input,
-                kind="search",
-                titles=titles,
-            )
-    except Exception as exc:
-        log_agent_step("light_reply_search_fallback", 0.0, detail=str(exc))
+    with timer.step("light_reply_search_template"):
         if titles:
             return (
                 f"{len(titles)} ملک پیدا شد. "
@@ -144,3 +126,23 @@ async def _light_search_explanation(client, user_input, deps, timer) -> str:
             "ملکی با این مشخصات پیدا نشد. "
             "می‌خواید فیلترها را کمی بازتر کنیم؟"
         )
+
+
+async def _light_faq_explanation(client, user_input, deps, timer) -> str:
+    try:
+        with timer.step("light_reply_faq"):
+            return await write_light_reply(
+                client,
+                user_input=user_input,
+                kind="faq",
+                faq_contexts=deps.faq_contexts,
+                timeout_s=8.0,
+            )
+    except Exception as exc:
+        log_agent_step("light_reply_faq_fallback", 0.0, detail=str(exc))
+        # Fallback: first snippet's answer line
+        first = deps.faq_contexts[0]
+        for line in first.splitlines():
+            if line.startswith("A:"):
+                return line[2:].strip()
+        return first

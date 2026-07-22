@@ -175,16 +175,6 @@ class PropertySearchRequestParams(BaseModel):
         ),
     )
 
-    min_price_per_meter: Optional[int] = Field(
-        None,
-        description="Minimum price per square meter (Toman)",
-    )
-
-    max_price_per_meter: Optional[int] = Field(
-        None,
-        description="Maximum price per square meter (Toman)",
-    )
-
     min_measure: Optional[float] = Field(
         None,
         description="Minimum area in square meters",

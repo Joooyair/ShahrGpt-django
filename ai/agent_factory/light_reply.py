@@ -1,7 +1,7 @@
 """
 Second-pass LLM: cheap model, no tools, tiny prompts.
 
-Heavy agent only picks tools. This writes the short user-facing line.
+Router agent only picks tools. This writes the user-facing line.
 """
 
 from __future__ import annotations
@@ -27,10 +27,13 @@ Rules:
 
 _FAQ_SYSTEM = """\
 You are Gooya's real-estate assistant (Persian).
-Answer using ONLY the provided FAQ context.
+You receive several FAQ snippets (Q/A). Write one helpful answer for the user.
 Rules:
-- Persian only, concise.
-- Do not invent facts missing from the context.
+- Persian only, clear and practical (a few short sentences is fine).
+- Use the snippets that best match the user's intent; ignore irrelevant ones.
+- For how-to questions (چجوری / چگونه / چطور), prefer procedural / how-to snippets
+  over yes/no disclaimer snippets.
+- Do not invent facts that are not in the snippets.
 - Plain text only. No JSON or markdown fences.
 """
 
@@ -45,7 +48,14 @@ def _search_user_message(user_input: str, titles: list[str]) -> str:
 
 
 def _faq_user_message(user_input: str, contexts: list[str]) -> str:
-    return f"User asked: {user_input}\n\nFAQ context:\n" + "\n\n".join(contexts)
+    numbered = "\n\n".join(
+        f"[{i}]\n{block}" for i, block in enumerate(contexts, start=1)
+    )
+    return (
+        f"User asked: {user_input}\n\n"
+        f"FAQ snippets:\n{numbered}\n\n"
+        "Answer the user's question using the most relevant snippet(s)."
+    )
 
 
 async def write_light_reply(
@@ -55,6 +65,7 @@ async def write_light_reply(
     kind: str,
     titles: list[str] | None = None,
     faq_contexts: list[str] | None = None,
+    timeout_s: float = 8.0,
 ) -> str:
     if kind == "search":
         system = _SEARCH_SYSTEM
@@ -82,6 +93,7 @@ async def write_light_reply(
             ],
             "temperature": 0.4,
         },
+        timeout=timeout_s,
     )
     response.raise_for_status()
     text = (

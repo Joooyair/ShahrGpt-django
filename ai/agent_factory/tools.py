@@ -2,21 +2,10 @@ from pydantic_ai import RunContext
 from time import monotonic
 
 from ai.RAG.rag_services import FaqHit, similarity_search
-from ai.RAG.faq_rank import (
-    lexical_score,
-    pick_best_faq_hit,
-    should_use_faq_answer,
-)
 from ai.embedding import embedding_services
-from ai.config import (
-    FAQ_DIRECT_ANSWER_MIN_LEXICAL,
-    FAQ_DIRECT_ANSWER_MIN_SCORE,
-    gooya_base_url,
-    gooya_api_base_url,
-)
+from ai.config import gooya_base_url, gooya_api_base_url
 from ai.agent_factory.agent_logging import (
     log_faq_hits,
-    log_faq_short_circuit,
     log_property_search_params,
     log_property_search_result,
     log_property_search_timing,
@@ -54,75 +43,62 @@ _FACILITY_FIELDS = {
     "has_well": "چاه",
 }
 
-_RETRIEVE_CONTEXT_CACHE_TTL_SECONDS = 300
-_RETRIEVE_CONTEXT_CACHE_MAX_ENTRIES = 256
-_retrieve_context_cache: dict[tuple[str, str], tuple[float, list[FaqHit]]] = {}
+def _faq_contexts_from_hits(hits: list[FaqHit]) -> list[str]:
+    """Format hits so the light FAQ model can see both question and answer."""
+    blocks = []
+    for hit in hits:
+        question = hit.question or "(unknown question)"
+        blocks.append(f"Q: {question}\nA: {hit.answer}")
+    return blocks
 
 
-def _normalize_context_query(text: str) -> str:
-    return " ".join(text.strip().split()).lower()
-
-
-def _cache_get(collection_name: str, user_input: str) -> list[FaqHit] | None:
-    key = (collection_name, _normalize_context_query(user_input))
-    cached = _retrieve_context_cache.get(key)
-    if cached is None:
-        return None
-
-    expires_at, hits = cached
-    if expires_at <= monotonic():
-        _retrieve_context_cache.pop(key, None)
-        return None
-    return hits
-
-
-def _cache_set(collection_name: str, user_input: str, hits: list[FaqHit]) -> None:
-    if len(_retrieve_context_cache) >= _RETRIEVE_CONTEXT_CACHE_MAX_ENTRIES:
-        _retrieve_context_cache.pop(next(iter(_retrieve_context_cache)))
-    key = (collection_name, _normalize_context_query(user_input))
-    _retrieve_context_cache[key] = (monotonic() + _RETRIEVE_CONTEXT_CACHE_TTL_SECONDS, hits)
-
-
-def _apply_faq_direct_answer(
+def _store_faq_contexts(
     deps: AgentDeps,
     hits: list[FaqHit],
     user_input: str,
 ) -> list[str]:
-    """Pick the best FAQ hit and use its answer when the match is good enough."""
-    contexts = [f"Answer: {hit.answer}" for hit in hits]
+    contexts = _faq_contexts_from_hits(hits)
     deps.faq_contexts = contexts
     log_faq_hits(user_input, hits)
-
-    best = pick_best_faq_hit(user_input, hits)
-    if best is None:
-        return contexts
-
-    lex = lexical_score(user_input, best)
-    # FAQ answers are already curated — prefer them over a slow second LLM.
-    # Use best hit whenever lexical match is decent OR vector score is strong.
-    # Also accept the clear winner when it beats other hits on lexical score.
-    other_lex = [
-        lexical_score(user_input, h) for h in hits if h is not best
-    ]
-    is_clear_winner = lex >= 0.5 and (not other_lex or lex > max(other_lex))
-
-    if is_clear_winner or should_use_faq_answer(
-        user_input,
-        best,
-        min_vector_score=FAQ_DIRECT_ANSWER_MIN_SCORE,
-        min_lexical_score=FAQ_DIRECT_ANSWER_MIN_LEXICAL,
-    ):
-        deps.faq_direct_answer = best.answer
-        deps.faq_direct_score = best.score
-        log_faq_short_circuit(
-            best.score,
-            best.answer,
-            FAQ_DIRECT_ANSWER_MIN_SCORE,
-            lexical=lex,
-            min_lexical=FAQ_DIRECT_ANSWER_MIN_LEXICAL,
-            question=best.question,
-        )
     return contexts
+
+
+async def load_faq_contexts(
+    user_input: str,
+    client,
+    deps: AgentDeps,
+    *,
+    collection_name: str = "FAQ",
+    limit: int = 3,
+) -> list[str]:
+    """Embed + search FAQ for retrieve_context."""
+    started_at = monotonic()
+    embed_started_at = monotonic()
+    embedded_input = await embedding_services.get_embedding(user_input, client)
+    embed_s = monotonic() - embed_started_at
+
+    hits: list[FaqHit] = []
+    search_s = None
+    if embedded_input is not None:
+        search_started_at = monotonic()
+        hits = await similarity_search(
+            collection_name=collection_name,
+            vector=embedded_input,
+            limit=limit,
+            client=client,
+        )
+        search_s = monotonic() - search_started_at
+
+    log_retrieve_context(user_input, collection_name, len(hits))
+    log_retrieve_context_timing(
+        embed_s=embed_s,
+        search_s=search_s,
+        total_s=monotonic() - started_at,
+    )
+    if not hits:
+        return []
+
+    return _store_faq_contexts(deps, hits, user_input)
 
 
 def _format_facilities(property_data: dict) -> str | None:
@@ -243,47 +219,12 @@ async def retrieve_context(
     - After receiving the result, answer the user directly.
     - Never call this tool again for the same question.
     """
-    started_at = monotonic()
-    cached_hits = _cache_get(context_name.collection_name, userInput)
-    if cached_hits is not None:
-        hit_count = len(cached_hits)
-        log_retrieve_context(userInput, context_name.collection_name, hit_count)
-        log_retrieve_context_timing(
-            embed_s=None,
-            search_s=None,
-            total_s=monotonic() - started_at,
-            cache_hit=True,
-        )
-        contexts = _apply_faq_direct_answer(ctx.deps, cached_hits, userInput)
-        return RetrievedContext(contexts=contexts)
-
-    embed_started_at = monotonic()
-    embedded_input = await embedding_services.get_embedding(userInput, ctx.deps.http_client)
-    embed_s = monotonic() - embed_started_at
-
-    hits: list[FaqHit] = []
-    search_s = None
-    if embedded_input is not None:
-        search_started_at = monotonic()
-        hits = await similarity_search(
-            collection_name=context_name.collection_name,
-            vector=embedded_input,
-            limit=3,
-            client=ctx.deps.http_client,
-        )
-        search_s = monotonic() - search_started_at
-
-    hit_count = len(hits)
-    log_retrieve_context(userInput, context_name.collection_name, hit_count)
-    log_retrieve_context_timing(
-        embed_s=embed_s,
-        search_s=search_s,
-        total_s=monotonic() - started_at,
-        cache_hit=False,
+    contexts = await load_faq_contexts(
+        userInput,
+        ctx.deps.http_client,
+        ctx.deps,
+        collection_name=context_name.collection_name,
     )
-    if not hits:
+    if not contexts:
         return "No relevant FAQ context found."
-
-    _cache_set(context_name.collection_name, userInput, hits)
-    contexts = _apply_faq_direct_answer(ctx.deps, hits, userInput)
     return RetrievedContext(contexts=contexts)
