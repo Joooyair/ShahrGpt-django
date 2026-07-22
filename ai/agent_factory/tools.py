@@ -1,3 +1,8 @@
+"""
+Router tools. They fetch data and store it on AgentDeps; they do not write
+the final user-facing message (that happens in agent_service after we stop).
+"""
+
 from pydantic_ai import RunContext
 from time import monotonic
 
@@ -225,6 +230,8 @@ async def retrieve_context(
         ctx.deps,
         collection_name=context_name.collection_name,
     )
+    # String (not RetrievedContext): deps.faq_contexts stays empty, so the
+    # service does not early-exit; the router writes a NormalResponse instead.
     if not contexts:
         return "No relevant FAQ context found."
     return RetrievedContext(contexts=contexts)

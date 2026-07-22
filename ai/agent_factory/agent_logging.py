@@ -196,31 +196,6 @@ def log_faq_hits(user_input: str, hits) -> None:
         )
 
 
-def log_faq_short_circuit(
-    score: float,
-    answer: str,
-    min_score: float,
-    *,
-    lexical: float | None = None,
-    min_lexical: float | None = None,
-    question: str | None = None,
-) -> None:
-    if not is_agent_logging_enabled():
-        return
-
-    _ensure_logging_configured()
-    preview = answer if len(answer) <= 200 else answer[:200] + "..."
-    logger.info(
-        "FAQ short-circuit: vector=%.3f (min=%.3f) lexical=%s (min=%s) question=%r",
-        score,
-        min_score,
-        f"{lexical:.3f}" if lexical is not None else "n/a",
-        f"{min_lexical:.3f}" if min_lexical is not None else "n/a",
-        question,
-    )
-    logger.info("FAQ direct answer: %s", preview)
-
-
 def log_agent_messages(result) -> None:
     if not is_agent_logging_enabled():
         return

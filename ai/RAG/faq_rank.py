@@ -1,4 +1,4 @@
-"""Re-rank FAQ vector hits with light lexical matching (Persian-aware)."""
+"""Lexical overlap helper for FAQ logging (Persian-aware)."""
 
 from __future__ import annotations
 
@@ -49,21 +49,3 @@ def lexical_score(query: str, hit: FaqHit) -> float:
 
     matched = sum(1 for token in query_tokens if token in doc_tokens)
     return matched / len(query_tokens)
-
-
-def pick_best_faq_hit(query: str, hits: list[FaqHit]) -> FaqHit | None:
-    """Prefer strong lexical matches; break ties with vector score."""
-    if not hits:
-        return None
-    return max(hits, key=lambda hit: (lexical_score(query, hit), hit.score))
-
-
-def should_use_faq_answer(
-    query: str,
-    hit: FaqHit,
-    *,
-    min_vector_score: float,
-    min_lexical_score: float,
-) -> bool:
-    lex = lexical_score(query, hit)
-    return hit.score >= min_vector_score or lex >= min_lexical_score
