@@ -186,14 +186,31 @@ def log_faq_hits(user_input: str, hits) -> None:
     _ensure_logging_configured()
     from ai.RAG.faq_rank import lexical_score
 
+    snippets: list[dict] = []
     for index, hit in enumerate(hits, start=1):
+        lex = lexical_score(user_input, hit)
         logger.info(
             "FAQ hit %s: vector=%.3f lexical=%.3f question=%r",
             index,
             hit.score,
-            lexical_score(user_input, hit),
+            lex,
             hit.question,
         )
+        snippets.append(
+            {
+                "rank": index,
+                "vector_score": round(float(hit.score), 3),
+                "lexical_score": round(float(lex), 3),
+                "question": hit.question,
+                "answer": hit.answer,
+            }
+        )
+
+    # Structured dump (same idea as "LLM-filled Gooya API params") for reports/tools.
+    logger.info(
+        "FAQ snippets returned by Qdrant:\n%s",
+        json.dumps(snippets, ensure_ascii=False, indent=2),
+    )
 
 
 def log_agent_messages(result) -> None:
