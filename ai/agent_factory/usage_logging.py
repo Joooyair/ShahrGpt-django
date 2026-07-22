@@ -225,11 +225,15 @@ def log_usage_summary_to_agent_log(record: dict | None) -> None:
 
     totals = record.get("totals") or {}
     process = record.get("process") or {}
+    calls = record.get("calls") or []
+    call_summary = " ".join(
+        f"{c.get('role')}={c.get('model')}" for c in calls if isinstance(c, dict)
+    ) or "none"
     log_agent_step(
         "usage",
         0.0,
         detail=(
-            f"path={record.get('path')} "
+            f"path={record.get('path')} calls=[{call_summary}] "
             f"input={totals.get('input')} output={totals.get('output')} "
             f"cached={totals.get('cached')} usd={totals.get('usd')} "
             f"req_per_usd={process.get('requests_per_usd')}"

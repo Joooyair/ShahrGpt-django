@@ -54,14 +54,14 @@ class AgentRunTimer:
         self.steps: list[tuple[str, float]] = []
 
     @contextmanager
-    def step(self, name: str) -> Iterator[None]:
+    def step(self, name: str, detail: str | None = None) -> Iterator[None]:
         started_at = monotonic()
         try:
             yield
         finally:
             duration_s = monotonic() - started_at
             self.steps.append((name, duration_s))
-            log_agent_step(name, duration_s)
+            log_agent_step(name, duration_s, detail=detail)
 
     @property
     def total_s(self) -> float:

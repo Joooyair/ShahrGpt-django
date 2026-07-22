@@ -46,7 +46,7 @@ agent_service.get_agent_response
         │       │                               │
         ▼       ▼                               ▼
    write_search_reply   write_faq_reply              متن خودِ روتر
-   (LIGHT_REPLY_MODEL)  (LIGHT_REPLY_MODEL)          NormalResponse
+   (LIGHT_REPLY_MODEL)  (FAQ_REPLY_MODEL)            NormalResponse
         │       │                               │
         └───────┴───────────────────────────────┘
                         │
@@ -93,7 +93,7 @@ agent_service.get_agent_response
 
 1. روتر `retrieve_context` را صدا می‌زند.
 2. ابزار سؤال را embed می‌کند → جستجو در Qdrant FAQ → بلوک‌های سؤال/جواب را روی `deps.faq_contexts` می‌گذارد.
-3. سرویس `light_reply.write_faq_reply` را صدا می‌زند (مدل ارزان، بدون ابزار).
+3. سرویس `light_reply.write_faq_reply` را صدا می‌زند (`FAQ_REPLY_MODEL`، بدون ابزار).
 4. اگر LLM خطا بدهد، به خط `A:` اولین اسنیپت برمی‌گردد.
 5. بدنه پاسخ:
 
@@ -172,7 +172,7 @@ Web/agent/
 | `ai/agent_factory/light_reply.py` | LLM دوم برای FAQ و جستجو |
 | `ai/agent_factory/usage_logging.py` | لاگر JSONL توکن / هزینه |
 | `ai/agent_factory/systemPrompt.txt` | روتر اجازه چه کاری دارد |
-| `ai/config.py` | `AGENT_MODEL`، `LIGHT_REPLY_MODEL`، URLها |
+| `ai/config.py` | `AGENT_MODEL`، `LIGHT_REPLY_MODEL`، `FAQ_REPLY_MODEL`، URLها |
 
 ---
 
@@ -182,7 +182,8 @@ Web/agent/
 |------|---------|
 | `GAP_GPT_API_KEY` | کلید API مدل (GapGPT سازگار با OpenAI) |
 | `AGENT_MODEL` | مدل روتر / انتخاب ابزار (پیش‌فرض `gpt-4o-mini`) |
-| `LIGHT_REPLY_MODEL` | مدل پاسخ FAQ / جستجو (پیش‌فرض `gpt-4o-mini`) |
+| `LIGHT_REPLY_MODEL` | مدل پاسخ جستجوی ملک (پیش‌فرض `gpt-4o-mini`) |
+| `FAQ_REPLY_MODEL` | مدل پاسخ FAQ (پیش‌فرض `gpt-4o`) |
 | `EMBEDDING_URL` | سرویس embedding برای FAQ |
 | `QDRANT_URL` | دیتابیس برداری FAQ |
 | `AGENT_LOGGING` | `true` → زمان‌بندی گام‌ها در کنسول + فایل لاگ |

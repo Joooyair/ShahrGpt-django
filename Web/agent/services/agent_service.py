@@ -6,7 +6,7 @@ Pipeline (read this first):
   2. Tool writes results onto AgentDeps (listings or FAQ snippets)
   3. We STOP the router graph and build the user-facing explanation:
        - search  → cheap second LLM over listing titles (+ history)
-       - FAQ     → cheap second LLM over the retrieved Q/A snippets
+       - FAQ     → FAQ_REPLY_MODEL over the retrieved Q/A snippets
        - no tool → use the router's own NormalResponse text
 """
 
@@ -30,7 +30,7 @@ from ai.agent_factory.usage_logging import (
     flush_usage_record,
     log_usage_summary_to_agent_log,
 )
-from ai.config import AGENT_MODEL, GAP_GPT_URL, LIGHT_REPLY_MODEL
+from ai.config import AGENT_MODEL, FAQ_REPLY_MODEL, GAP_GPT_URL, LIGHT_REPLY_MODEL
 from ai.http_client import agent_http_client
 
 from agent.services.history import build_message_history
@@ -101,7 +101,15 @@ async def get_agent_response(user_input: str, history: list | None = None):
     run_kwargs = {"message_history": message_history} if message_history else {}
 
     log_agent_run_start(user_input, len(message_history) // 2)
-    log_agent_step("config", 0.0, detail=f"agent_model={AGENT_MODEL}")
+    log_agent_step(
+        "config",
+        0.0,
+        detail=(
+            f"router={AGENT_MODEL} "
+            f"search_reply={LIGHT_REPLY_MODEL} "
+            f"faq_reply={FAQ_REPLY_MODEL}"
+        ),
+    )
     timer = AgentRunTimer()
 
     async with agent_http_client() as client:
@@ -170,7 +178,7 @@ async def _search_explanation(
 ) -> str:
     titles = [p.title for p in deps.properties]
     try:
-        with timer.step("search_reply_llm"):
+        with timer.step("search_reply_llm", detail=f"model={LIGHT_REPLY_MODEL}"):
             result = await write_search_reply(
                 client,
                 user_input=user_input,
@@ -181,23 +189,31 @@ async def _search_explanation(
         deps.usage.add_call("light_reply", LIGHT_REPLY_MODEL, result.usage)
         return result.text
     except Exception as exc:
-        log_agent_step("search_reply_fallback", 0.0, detail=str(exc))
+        log_agent_step(
+            "search_reply_fallback",
+            0.0,
+            detail=f"model={LIGHT_REPLY_MODEL} error={exc}",
+        )
         return _search_explanation_fallback(deps)
 
 
 async def _faq_explanation(client, user_input, deps: AgentDeps, timer) -> str:
     try:
-        with timer.step("faq_reply_llm"):
+        with timer.step("faq_reply_llm", detail=f"model={FAQ_REPLY_MODEL}"):
             result = await write_faq_reply(
                 client,
                 user_input=user_input,
                 faq_contexts=deps.faq_contexts,
-                timeout_s=8.0,
+                timeout_s=30.0,
             )
-        deps.usage.add_call("light_reply", LIGHT_REPLY_MODEL, result.usage)
+        deps.usage.add_call("light_reply", FAQ_REPLY_MODEL, result.usage)
         return result.text
     except Exception as exc:
-        log_agent_step("faq_reply_fallback", 0.0, detail=str(exc))
+        log_agent_step(
+            "faq_reply_fallback",
+            0.0,
+            detail=f"model={FAQ_REPLY_MODEL} error={exc}",
+        )
         first = deps.faq_contexts[0]
         for line in first.splitlines():
             if line.startswith("A:"):

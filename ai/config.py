@@ -53,8 +53,11 @@ LLM_CACHED_INPUT_USD_PER_1M = float(
 # Router model: picks tools (search / FAQ). Most of user wait is often here.
 AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-4o-mini")
 
-# Second-pass model for FAQ + search explanations (no tools).
+# Second-pass model for property-search explanations (no tools).
 LIGHT_REPLY_MODEL = os.environ.get("LIGHT_REPLY_MODEL", "gpt-4o-mini")
+
+# Second-pass model for FAQ answers (no tools). Stronger than search by default.
+FAQ_REPLY_MODEL = os.environ.get("FAQ_REPLY_MODEL", "gpt-4o")
 
 # embeddingUrl = "http://127.0.0.1:11434"
 # qdrantUrl = "http://localhost:6333"

@@ -46,7 +46,7 @@ agent_service.get_agent_response
         │       │                               │
         ▼       ▼                               ▼
    write_search_reply   write_faq_reply              use router’s
-   (LIGHT_REPLY_MODEL)  (LIGHT_REPLY_MODEL)          NormalResponse
+   (LIGHT_REPLY_MODEL)  (FAQ_REPLY_MODEL)            NormalResponse
         │       │                               │
         └───────┴───────────────────────────────┘
                         │
@@ -93,7 +93,7 @@ agent_service.get_agent_response
 
 1. Router calls `retrieve_context`.
 2. Tool embeds the question → Qdrant FAQ search → stores Q/A blocks on `deps.faq_contexts`.
-3. Service calls `light_reply.write_faq_reply` (cheap model, no tools).
+3. Service calls `light_reply.write_faq_reply` (`FAQ_REPLY_MODEL`, no tools).
 4. On LLM failure, falls back to the first snippet’s `A:` line.
 5. Payload:
 
@@ -172,7 +172,7 @@ Web/agent/
 | `ai/agent_factory/light_reply.py` | FAQ + search second LLM |
 | `ai/agent_factory/usage_logging.py` | Token / cost JSONL logger |
 | `ai/agent_factory/systemPrompt.txt` | What the router is allowed to do |
-| `ai/config.py` | `AGENT_MODEL`, `LIGHT_REPLY_MODEL`, URLs |
+| `ai/config.py` | `AGENT_MODEL`, `LIGHT_REPLY_MODEL`, `FAQ_REPLY_MODEL`, URLs |
 
 ---
 
@@ -182,7 +182,8 @@ Web/agent/
 |------|---------|
 | `GAP_GPT_API_KEY` | LLM API key (GapGPT OpenAI-compatible) |
 | `AGENT_MODEL` | Router / tool-picker model (default `gpt-4o-mini`) |
-| `LIGHT_REPLY_MODEL` | FAQ / search reply model (default `gpt-4o-mini`) |
+| `LIGHT_REPLY_MODEL` | Property-search reply model (default `gpt-4o-mini`) |
+| `FAQ_REPLY_MODEL` | FAQ reply model (default `gpt-4o`) |
 | `EMBEDDING_URL` | Embedding service for FAQ |
 | `QDRANT_URL` | Vector DB for FAQ |
 | `AGENT_LOGGING` | `true` → step timings to console + log file |

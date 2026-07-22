@@ -4,8 +4,8 @@ Second-pass LLM calls: no tools, small prompts.
 The router agent only picks tools. After a tool runs, these helpers write the
 user-facing Persian explanation from compact context on AgentDeps.
 
-- FAQ: Q/A snippets
-- Search: listing titles (+ user input + short history)
+- FAQ: Q/A snippets (FAQ_REPLY_MODEL)
+- Search: listing titles (+ user input + short history) (LIGHT_REPLY_MODEL)
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from ai.config import GAP_GPT_URL, LIGHT_REPLY_MODEL
+from ai.config import FAQ_REPLY_MODEL, GAP_GPT_URL, LIGHT_REPLY_MODEL
 from ai.agent_factory.usage_logging import UsageSnapshot, snapshot_from_openai_usage
 
 _FAQ_SYSTEM = """\
@@ -94,6 +94,7 @@ def _search_user_message(
 async def _chat_completion(
     client: httpx.AsyncClient,
     *,
+    model: str,
     system: str,
     user: str,
     timeout_s: float,
@@ -109,7 +110,7 @@ async def _chat_completion(
             "Content-Type": "application/json",
         },
         json={
-            "model": LIGHT_REPLY_MODEL,
+            "model": model,
             "messages": [
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
@@ -139,10 +140,11 @@ async def write_faq_reply(
     *,
     user_input: str,
     faq_contexts: list[str],
-    timeout_s: float = 8.0,
+    timeout_s: float = 30.0,
 ) -> LightReplyResult:
     return await _chat_completion(
         client,
+        model=FAQ_REPLY_MODEL,
         system=_FAQ_SYSTEM,
         user=_faq_user_message(user_input, faq_contexts),
         timeout_s=timeout_s,
@@ -160,6 +162,7 @@ async def write_search_reply(
 ) -> LightReplyResult:
     return await _chat_completion(
         client,
+        model=LIGHT_REPLY_MODEL,
         system=_SEARCH_SYSTEM,
         user=_search_user_message(user_input, titles, history),
         timeout_s=timeout_s,
