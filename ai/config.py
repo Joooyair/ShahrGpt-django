@@ -58,15 +58,15 @@ AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-5-mini")
 AGENT_REASONING_EFFORT = os.environ.get("AGENT_REASONING_EFFORT", "low")
 
 # Second-pass model for property-search explanations (no tools).
-LIGHT_REPLY_MODEL = os.environ.get("LIGHT_REPLY_MODEL", "gpt-5-nano")
+LIGHT_REPLY_MODEL = os.environ.get("LIGHT_REPLY_MODEL", "gpt-4.1-mini")
 
 # Second-pass model for FAQ answers (no tools).
 FAQ_REPLY_MODEL = os.environ.get("FAQ_REPLY_MODEL", "gpt-5-mini")
 
 # GPT-5 reasoning depth for light replies (Chat Completions: reasoning_effort).
-# Use "minimal" (or "low") so nano stays fast/cheap; avoid medium/high here.
+# Default "low"; avoid medium/high here to keep replies fast/cheap.
 LIGHT_REPLY_REASONING_EFFORT = os.environ.get(
-    "LIGHT_REPLY_REASONING_EFFORT", "minimal"
+    "LIGHT_REPLY_REASONING_EFFORT", "low"
 )
 
 # embeddingUrl = "http://127.0.0.1:11434"

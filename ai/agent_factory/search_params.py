@@ -6,10 +6,11 @@ from pydantic import BaseModel, Field
 
 
 class PropertySearchRequestParams(BaseModel):
-    q: Optional[str] = Field(
-        None,
-        description="Free-text search over title, address, or description",
-    )
+    # Temporarily disabled — uncomment to restore free-text search.
+    # q: Optional[str] = Field(
+    #     None,
+    #     description="Free-text search over title, address, or description",
+    # )
 
     city: Optional[int] = Field(
         None,

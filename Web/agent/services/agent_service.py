@@ -85,13 +85,10 @@ def _record_router_usage(deps: AgentDeps, agent_run) -> None:
 
 def _search_explanation_fallback(deps: AgentDeps) -> str:
     if deps.properties:
-        return (
-            f"{len(deps.properties)} ملک پیدا شد. "
-            "محله، متراژ یا بودجه دقیق‌تری مدنظرتون هست؟"
-        )
+        return f"{len(deps.properties)} ملک مطابق جستجوی شما پیدا شد."
     return (
         "ملکی با این مشخصات پیدا نشد. "
-        "می‌خواید فیلترها را کمی بازتر کنیم؟"
+        "می‌توانید یکی از فیلترها را کمی بازتر کنید."
     )
 
 
@@ -184,7 +181,7 @@ async def _search_explanation(
                 user_input=user_input,
                 titles=titles,
                 history=history,
-                timeout_s=8.0,
+                timeout_s=12.0,
             )
         deps.usage.add_call("light_reply", LIGHT_REPLY_MODEL, result.usage)
         return result.text

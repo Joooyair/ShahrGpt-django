@@ -25,28 +25,12 @@ from ai.agent_factory.param_types import (
     PropertySearchSummary,
     RetrievedContext,
 )
+from ai.agent_factory.utils import (
+    format_facilities,
+    format_floor,
+    format_price_value,
+)
 
-_FACILITY_FIELDS = {
-    "has_parking": "پارکینگ",
-    "has_storage": "انباری",
-    "has_elevator": "آسانسور",
-    "has_balcony": "بالکن",
-    "has_pool": "استخر",
-    "has_jacuzzi": "جکوزی",
-    "has_sauna": "سونا",
-    "has_security": "نگهبانی",
-    "has_janitor": "سرایداری",
-    "has_conference_hall": "سالن کنفرانس",
-    "has_gas": "گاز",
-    "has_electricity": "برق",
-    "has_water": "آب",
-    "has_phone": "تلفن",
-    "has_wastewater": "فاضلاب",
-    "has_license": "پروانه ساخت",
-    "double_glazed_windows": "پنجره دوجداره",
-    "sound_insulation": "عایق صدا",
-    "has_well": "چاه",
-}
 
 def _faq_contexts_from_hits(hits: list[FaqHit]) -> list[str]:
     """Format hits so the light FAQ model can see both question and answer."""
@@ -106,35 +90,6 @@ async def load_faq_contexts(
     return _store_faq_contexts(deps, hits, user_input)
 
 
-def _format_facilities(property_data: dict) -> str | None:
-    facilities = [
-        label
-        for field, label in _FACILITY_FIELDS.items()
-        if property_data.get(field)
-    ]
-    return "، ".join(facilities) if facilities else None
-
-
-
-def _format_floor(value) -> str | None:
-    if value is None:
-        return None
-    return str(value)
-
-
-def _format_price_value(value) -> str | None:
-    if value is None:
-        return None
-    if isinstance(value, str) and not value.strip():
-        return None
-    try:
-        if int(value) == 0:
-            return None
-    except (TypeError, ValueError):
-        pass
-    return str(value)
-
-
 async def search_properties(
     ctx: RunContext[AgentDeps],
     request_params: PropertySearchRequestParams,
@@ -151,6 +106,7 @@ async def search_properties(
     - For rent: budget → min_rent/max_rent and/or min_mortgage/max_mortgage.
       Never use min_price/max_price for rentals.
     - For sale: budget → min_price/max_price.
+    - Use page_size = 5 as default unless the user specifies a different value.
     """
     started_at = monotonic()
     searching_url = gooya_api_base_url + "api/search/properties/"
@@ -178,14 +134,14 @@ async def search_properties(
         property_item = PropertySearchResponseParams(
             title=r["title"],
             image_url=r["images"][0]["image"],
-            price=_format_price_value(r.get("price")),
-            mortgage=_format_price_value(r.get("mortgage")),
-            rent=_format_price_value(r.get("rent")),
+            price=format_price_value(r.get("price")),
+            mortgage=format_price_value(r.get("mortgage")),
+            rent=format_price_value(r.get("rent")),
             measure=float(r["measure"]),
             rooms=r["rooms"],
-            floor=_format_floor(r.get("floor")),
+            floor=format_floor(r.get("floor")),
             location=r["location"],
-            facilities=_format_facilities(r),
+            facilities=format_facilities(r),
             agent=r["agent"]["full_name"] if r["agent"] else None,
             agent_phonenumber=r["agent"]["phone"] if r["agent"] else None,
             summary=r["title"],

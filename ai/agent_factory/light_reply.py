@@ -192,7 +192,7 @@ async def write_search_reply(
     user_input: str,
     titles: list[str],
     history: list[dict] | None = None,
-    timeout_s: float = 8.0,
+    timeout_s: float = 12.0,
 ) -> LightReplyResult:
     return await _chat_completion(
         client,
@@ -200,6 +200,6 @@ async def write_search_reply(
         system=_SEARCH_SYSTEM,
         user=_search_user_message(user_input, titles, history),
         timeout_s=timeout_s,
-        temperature=0.5,
+        temperature=0.4,
         reasoning_effort=LIGHT_REPLY_REASONING_EFFORT,
     )
