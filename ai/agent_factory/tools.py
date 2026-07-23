@@ -96,15 +96,19 @@ async def search_properties(
 ) -> PropertySearchSummary:
     """
     Primary tool for property inquiries. Use this whenever the user expresses
-    any interest in finding, viewing, or searching for specific real estate listings,
-    apartments, or houses. This is the main tool for your task.
+    any interest in finding, viewing, or searching for real estate — including
+    vague asks like «ملک میخوام» with no type/budget yet.
     IMPORTANT:
+    - ALWAYS call this tool for property interest. Do NOT reply with clarifying
+      questions instead; the system asks follow-ups after listings are shown.
     - Call this tool ONLY ONCE per user request.
     - Do NOT call the tool again with the same parameters.
     - After this tool returns, the system sends listings to the user automatically;
       you do not need to invent listing details.
+    - Missing filters are OK — search with whatever you know.
     - For rent: budget → min_rent/max_rent and/or min_mortgage/max_mortgage.
       Never use min_price/max_price for rentals.
+      Ambiguous «قیمت زیر X» on rent → prefer max_rent unless they said رهن.
     - For sale: budget → min_price/max_price.
     - Use page_size = 5 as default unless the user specifies a different value.
     """

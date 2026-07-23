@@ -69,7 +69,8 @@ class PropertySearchRequestParams(BaseModel):
         None,
         description=(
             "Maximum deposit / mortgage (رهن) in Toman. Rent only. "
-            "Use when the user caps the deposit."
+            "Only when the user explicitly caps رهن / ودیعه / رهن کامل. "
+            "Do not use for vague «قیمت» or «زیر X میلیون» alone — that is max_rent."
         ),
     )
 
@@ -84,7 +85,8 @@ class PropertySearchRequestParams(BaseModel):
         None,
         description=(
             "Maximum monthly rent (اجاره) in Toman. Rent only. "
-            "Use when the user caps rent (e.g. اجاره under 30M). Do not use max_price."
+            "Use for اجاره caps and for ambiguous rental «قیمت» / «زیر X میلیون» "
+            "when رهن was not mentioned. Do not use max_price."
         ),
     )
 

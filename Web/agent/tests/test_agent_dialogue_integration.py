@@ -75,27 +75,28 @@ def _has_faq_stack() -> bool:
 
 
 # Each step: user message + what we expect from that turn.
+# First turns mirror a real production chat (rent → FAQ → budget follow-up).
 DIALOGUE_STEPS: list[dict[str, Any]] = [
     {
-        "user_input": "آپارتمان دو خوابه زیر ۵ میلیارد در دماوند میخوام",
+        "user_input": "ملک میخوام برای اجاره",
         "kind": "search",
         "expect_properties": True,
         "memory": False,
     },
     {
-        # Relies on prior budget/type/location from history.
-        "user_input": "حالا با پارکینگ هم بگرد",
-        "kind": "search_followup",
-        "expect_properties": True,
-        "memory": True,
-        "memory_hints": ("پارکینگ", "آپارتمان", "دماوند", "خواب"),
-    },
-    {
-        "user_input": "گویا چیه؟",
+        "user_input": "گویا چیه",
         "kind": "faq",
         "expect_properties": False,
         "memory": False,
         "explanation_hints": ("گویا", "ملک", "املاک", "پلتفرم", "سایت"),
+    },
+    {
+        # Relies on prior rent intent from history; budget should map to rent fields.
+        "user_input": "میخوام قیمتش زیر ۳۰ میل باشع",
+        "kind": "search_followup",
+        "expect_properties": True,
+        "memory": True,
+        "memory_hints": ("اجاره", "رهن", "میلیون", "بودجه", "دماوند"),
     },
     {
         # FAQ follow-up — should stay on Gooya how-to, not restart cold.
@@ -115,12 +116,12 @@ DIALOGUE_STEPS: list[dict[str, Any]] = [
         ),
     },
     {
-        # Cross-topic memory: resume search with prior apartment intent + storage.
-        "user_input": "همون آپارتمان قبلی رو دوباره بگرد، این بار با انباری",
+        # Cross-topic memory: resume rent search with parking.
+        "user_input": "همون اجاره قبلی رو دوباره بگرد، این بار با پارکینگ",
         "kind": "search_memory",
         "expect_properties": True,
         "memory": True,
-        "memory_hints": ("انباری", "آپارتمان", "دماوند", "خواب", "میلیارد"),
+        "memory_hints": ("اجاره", "پارکینگ", "میلیون", "رهن"),
     },
 ]
 
