@@ -69,7 +69,7 @@ class PropertySearchRequestParams(BaseModel):
         None,
         description=(
             "Maximum deposit / mortgage (رهن) in Toman. Rent only. "
-            "Use when the user caps the deposit (e.g. رهن under 30M)."
+            "Use when the user caps the deposit."
         ),
     )
 

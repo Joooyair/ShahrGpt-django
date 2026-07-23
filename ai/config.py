@@ -51,7 +51,7 @@ LLM_CACHED_INPUT_USD_PER_1M = float(
 )
 
 # Router model: picks tools (search / FAQ). Most of user wait is often here.
-AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-5-mini")
+AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-5-nano")
 
 # Router reasoning depth (pydantic-ai openai_reasoning_effort).
 # "low" keeps tool-routing snappy; use "minimal" if GapGPT accepts it.
