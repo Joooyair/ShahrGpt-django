@@ -200,7 +200,7 @@ ai/
     param_types.py          re-exports (backward compatible)
     agent_logging.py        step timings when AGENT_LOGGING=true
   embedding/                text → vector
-  RAG/                      Qdrant search + lexical score (logs)
+  RAG/                      Qdrant vector search
   melk_agent_script.py      dev smoke script (not production path)
 ```
 

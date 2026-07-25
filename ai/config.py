@@ -59,6 +59,12 @@ LLM_CACHED_INPUT_USD_PER_1M = float(
     os.environ.get("LLM_CACHED_INPUT_USD_PER_1M", "0.075")
 )
 
+# OpenAI SDK default connect timeout is 5s — too tight for GapGPT from some networks.
+ROUTER_HTTP_CONNECT_TIMEOUT_S = float(
+    os.environ.get("ROUTER_HTTP_CONNECT_TIMEOUT_S", "30")
+)
+ROUTER_HTTP_TIMEOUT_S = float(os.environ.get("ROUTER_HTTP_TIMEOUT_S", "120"))
+
 # Router model: picks tools (search / FAQ). Most of user wait is often here.
 AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-5-nano")
 
@@ -67,7 +73,7 @@ AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-5-nano")
 AGENT_REASONING_EFFORT = os.environ.get("AGENT_REASONING_EFFORT", "low")
 
 # Second-pass model for property-search explanations (no tools).
-LIGHT_REPLY_MODEL = os.environ.get("LIGHT_REPLY_MODEL", "gpt-4.1-mini")
+LIGHT_REPLY_MODEL = os.environ.get("LIGHT_REPLY_MODEL", "gpt-4.1-nano")
 
 # Second-pass model for FAQ answers (no tools).
 FAQ_REPLY_MODEL = os.environ.get("FAQ_REPLY_MODEL", "gpt-5-mini")

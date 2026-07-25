@@ -16,7 +16,7 @@ from ai.agent_factory.usage_logging import UsageTracker
 
 @dataclass
 class AgentDeps:
-    http_client: httpx.AsyncClient
+    http_client: httpx.AsyncClient | None = None
     # Set by search_properties
     search_was_called: bool = False
     properties: list[PropertySearchResponseParams] = field(default_factory=list)

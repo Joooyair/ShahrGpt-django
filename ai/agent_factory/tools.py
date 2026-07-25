@@ -60,7 +60,7 @@ async def load_faq_contexts(
     collection_name: str = "FAQ",
     limit: int = 3,
 ) -> list[str]:
-    """Embed + search FAQ for retrieve_context."""
+    """Embed + search FAQ (Qdrant vector ranking as returned)."""
     started_at = monotonic()
     embed_started_at = monotonic()
     embedded_input = await embedding_services.get_embedding(user_input, client)
@@ -95,16 +95,19 @@ async def search_properties(
     request_params: PropertySearchRequestParams,
 ) -> PropertySearchSummary:
     """
-    Primary tool for property inquiries. Use this whenever the user expresses
-    any interest in finding, viewing, or searching for real estate — including
+    Search Gooya listings when the user wants to find/view properties — including
     vague asks like «ملک میخوام» with no type/budget yet.
+
+    Do NOT call for greetings, thanks, bye, or pure small talk
+    («سلام», «hi», «ممنون», …) with no property intent.
+
     IMPORTANT:
-    - ALWAYS call this tool for property interest. Do NOT reply with clarifying
-      questions instead; the system asks follow-ups after listings are shown.
+    - For real property interest: ALWAYS call this tool. Do NOT reply with
+      clarifying questions instead; the system asks follow-ups after listings.
     - Call this tool ONLY ONCE per user request.
     - Do NOT call the tool again with the same parameters.
-    - After this tool returns, the system sends listings to the user automatically;
-      you do not need to invent listing details.
+    - After this tool returns, the system sends listings automatically;
+      do not invent listing details.
     - Missing filters are OK — search with whatever you know.
     - For rent: budget → min_rent/max_rent and/or min_mortgage/max_mortgage.
       Never use min_price/max_price for rentals.

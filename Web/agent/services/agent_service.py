@@ -26,6 +26,7 @@ from ai.agent_factory.agent_logging import (
     log_agent_step,
 )
 from ai.agent_factory.light_reply import write_faq_reply, write_search_reply
+from ai.agent_factory.social import is_social_only_message, social_only_reply
 from ai.agent_factory.usage_logging import (
     flush_usage_record,
     log_usage_summary_to_agent_log,
@@ -69,16 +70,12 @@ def _reply_path(deps: AgentDeps) -> str:
 
 
 def _record_router_usage(deps: AgentDeps, agent_run) -> None:
-    usage = None
-    try:
-        usage = agent_run.usage()
-    except Exception:
-        usage = getattr(agent_run, "usage", None)
-        if callable(usage):
-            try:
-                usage = usage()
-            except Exception:
-                usage = None
+    usage = getattr(agent_run, "usage", None)
+    if callable(usage):
+        try:
+            usage = usage()
+        except Exception:
+            usage = None
     if usage is not None:
         deps.usage.add_from_pydantic_usage("router", AGENT_MODEL, usage)
 
@@ -108,6 +105,19 @@ async def get_agent_response(user_input: str, history: list | None = None):
         ),
     )
     timer = AgentRunTimer()
+
+    # gpt-5-nano often ignores "no tool for greetings"; short-circuit reliably.
+    if is_social_only_message(user_input):
+        deps = AgentDeps(http_client=None)
+        explanation = social_only_reply(user_input)
+        log_agent_step("social_only_short_circuit", 0.0, detail="no tools")
+        result = AgentResult(output=NormalResponse(explanation=explanation))
+        log_agent_messages(result)
+        payload = build_agent_payload(result.output.model_dump(), deps)
+        log_agent_run_finish(deps, payload, timer=timer)
+        record = flush_usage_record(deps.usage, path="text")
+        log_usage_summary_to_agent_log(record)
+        return payload
 
     async with agent_http_client() as client:
         deps = AgentDeps(http_client=client)
@@ -194,6 +204,13 @@ async def _search_explanation(
         return _search_explanation_fallback(deps)
 
 
+def _faq_answer_from_context(block: str) -> str:
+    for line in block.splitlines():
+        if line.startswith("A:"):
+            return line[2:].strip()
+    return block.strip()
+
+
 async def _faq_explanation(client, user_input, deps: AgentDeps, timer) -> str:
     try:
         with timer.step("faq_reply_llm", detail=f"model={FAQ_REPLY_MODEL}"):
@@ -206,13 +223,10 @@ async def _faq_explanation(client, user_input, deps: AgentDeps, timer) -> str:
         deps.usage.add_call("light_reply", FAQ_REPLY_MODEL, result.usage)
         return result.text
     except Exception as exc:
+        # On timeout/errors, return Qdrant's top hit answer as-is.
         log_agent_step(
             "faq_reply_fallback",
             0.0,
-            detail=f"model={FAQ_REPLY_MODEL} error={exc}",
+            detail=f"model={FAQ_REPLY_MODEL} error={type(exc).__name__}: {exc}",
         )
-        first = deps.faq_contexts[0]
-        for line in first.splitlines():
-            if line.startswith("A:"):
-                return line[2:].strip()
-        return first
+        return _faq_answer_from_context(deps.faq_contexts[0])

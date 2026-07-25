@@ -73,14 +73,18 @@ def _search_user_message(
 ) -> str:
     if titles:
         titled = "\n".join(f"- {t}" for t in titles)
-        result_block = f"Found {len(titles)} listing(s):\n{titled}"
+        result_block = (
+            f"Found {len(titles)} listing(s). Internal titles (paraphrase only; "
+            f"never quote verbatim):\n{titled}"
+        )
     else:
         result_block = "Found 0 listings (no matches)."
     return (
         f"Recent history:\n{_format_history(history)}\n\n"
         f"Current user message: {user_input}\n\n"
         f"{result_block}\n\n"
-        "Write the short Persian explanation that accompanies the listing cards."
+        "Write the short Persian explanation that accompanies the listing cards. "
+        "Refer to at most two listings by natural paraphrase, not exact titles."
     )
 
 
