@@ -127,7 +127,7 @@ class PropertySearchRequestParams(BaseModel):
 
     floor: Optional[str] = Field(
         None,
-        description='Floor, e.g. "3" or "ground floor"',
+        description='Floor, e.g. "3" only fill this with a number',
     )
 
     document_type: Optional[str] = Field(
