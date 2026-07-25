@@ -18,6 +18,7 @@ from ai.agent_factory.agent_logging import (
     log_retrieve_context_timing,
 )
 from ai.agent_factory.deps import AgentDeps
+from ai.agent_factory.location_resolve import resolve_location_id
 from ai.agent_factory.param_types import (
     PropertySearchRequestParams,
     ContextNameParams,
@@ -94,30 +95,18 @@ async def search_properties(
     ctx: RunContext[AgentDeps],
     request_params: PropertySearchRequestParams,
 ) -> PropertySearchSummary:
-    """
-    Search Gooya listings when the user wants to find/view properties — including
-    vague asks like «ملک میخوام» with no type/budget yet.
-
-    Do NOT call for greetings, thanks, bye, or pure small talk
-    («سلام», «hi», «ممنون», …) with no property intent.
-
-    IMPORTANT:
-    - For real property interest: ALWAYS call this tool. Do NOT reply with
-      clarifying questions instead; the system asks follow-ups after listings.
-    - Call this tool ONLY ONCE per user request.
-    - Do NOT call the tool again with the same parameters.
-    - After this tool returns, the system sends listings automatically;
-      do not invent listing details.
-    - Missing filters are OK — search with whatever you know.
-    - For rent: budget → min_rent/max_rent and/or min_mortgage/max_mortgage.
-      Never use min_price/max_price for rentals.
-      Ambiguous «قیمت زیر X» on rent → prefer max_rent unless they said رهن.
-    - For sale: budget → min_price/max_price.
-    - Use page_size = 5 as default unless the user specifies a different value.
-    """
+    """Search Gooya listings for buy/rent/sale interest (vague asks OK)."""
     started_at = monotonic()
     searching_url = gooya_api_base_url + "api/search/properties/"
     query_params = request_params.model_dump(exclude_none=True)
+
+    location_id, city_id = resolve_location_id(
+        query_params.pop("location", None), query_params.get("city")
+    )
+    if location_id is not None:
+        query_params["location"] = location_id
+    if city_id is not None:
+        query_params["city"] = city_id
 
     if query_params.get("transaction_type") == "rent":
         if "max_price" in query_params and "max_rent" not in query_params:
@@ -173,19 +162,7 @@ async def retrieve_context(
     userInput: str,
     context_name: ContextNameParams,
 ) -> RetrievedContext:
-    """
-    Secondary tool. ONLY use this if the user asks a general question about
-    the rules, laws, or company information that is NOT related to
-    finding a specific property. Do not use this to search for listings.
-    Do NOT call this tool repeatedly.
-    After receiving the result, you MUST produce the final answer.
-
-    Rules:
-    - Call this tool at most once.
-    - The returned text already contains all relevant context.
-    - After receiving the result, answer the user directly.
-    - Never call this tool again for the same question.
-    """
+    """FAQ / Gooya info for non-listing questions (not for finding properties)."""
     contexts = await load_faq_contexts(
         userInput,
         ctx.deps.http_client,

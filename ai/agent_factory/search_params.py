@@ -1,8 +1,12 @@
 """Gooya property-search filters filled by the router LLM."""
 
+from pathlib import Path
 from typing import Optional
 
 from pydantic import BaseModel, Field
+
+_OPTIONS_DIR = Path(__file__).resolve().parent / "option_lists"
+_CITY_OPTIONS = (_OPTIONS_DIR / "city_ids.txt").read_text(encoding="utf-8").strip()
 
 
 class PropertySearchRequestParams(BaseModel):
@@ -14,12 +18,12 @@ class PropertySearchRequestParams(BaseModel):
 
     city: Optional[int] = Field(
         None,
-        description="City ID",
+        description=f"City ID. Options:\n{_CITY_OPTIONS}",
     )
 
-    location: Optional[int] = Field(
+    location: Optional[str] = Field(
         None,
-        description="Neighborhood / area ID",
+        description="Persian neighborhood/area name as said by the user (not an ID)",
     )
 
     property_type: Optional[int] = Field(

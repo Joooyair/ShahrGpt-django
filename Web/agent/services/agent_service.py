@@ -11,6 +11,7 @@ Pipeline (read this first):
 """
 
 from dataclasses import dataclass
+import inspect
 
 from pydantic_graph import End
 
@@ -70,14 +71,17 @@ def _reply_path(deps: AgentDeps) -> str:
 
 
 def _record_router_usage(deps: AgentDeps, agent_run) -> None:
+    # pydantic-ai: usage is a property (may be a callable deprecation wrapper).
+    # Only call real bound methods from older releases.
     usage = getattr(agent_run, "usage", None)
-    if callable(usage):
+    if usage is None:
+        return
+    if inspect.ismethod(usage):
         try:
             usage = usage()
         except Exception:
-            usage = None
-    if usage is not None:
-        deps.usage.add_from_pydantic_usage("router", AGENT_MODEL, usage)
+            return
+    deps.usage.add_from_pydantic_usage("router", AGENT_MODEL, usage)
 
 
 def _search_explanation_fallback(deps: AgentDeps) -> str:
