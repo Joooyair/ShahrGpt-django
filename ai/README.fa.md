@@ -53,7 +53,7 @@
 | **مسیر** | فقط متن |
 | **لاگ** | `text only` (بدون `call_tools[…]`) |
 | **چه می‌شود** | روتر مستقیم جواب می‌دهد؛ نه جستجو، نه FAQ، نه LLM دوم |
-| **این فایل‌ها را باز کنید** | ۱. `agent_service.py` (انتهای `_run_router_then_reply`، شاخه بدون ابزار) · ۲. `ai/agent_factory/systemPrompt.txt` |
+| **این فایل‌ها را باز کنید** | ۱. `agent_service.py` (انتهای `_run_router_then_reply`، شاخه بدون ابزار) · ۲. `ai/agent_factory/system_prompts/router_system.txt` |
 
 بعد از یک نوبت موفق، `logs/agent.log` و یک خط از `logs/agent_usage.jsonl` را ببینید (`path`، `calls[].model`).
 
@@ -186,8 +186,11 @@ ai/
   http_client.py            کلاینت httpx ناهم‌زمان مشترک
   agent_factory/
     factory.py              ساخت Agent روتر
-    systemPrompt.txt        دستورالعمل مسیریابی ابزار
-    business_context.txt    چارچوب کوتاه کسب‌وکار
+    system_prompts/
+      router_system.txt     دستورالعمل مسیریابی ابزار
+      business_context.txt  چارچوب کوتاه کسب‌وکار
+      faq_reply_system.txt  دستورالعمل پاس دوم FAQ
+      search_reply_system.txt  دستورالعمل پاس دوم جستجو
     tools.py                search_properties، retrieve_context
     deps.py                 AgentDeps
     light_reply.py          LLM پاس دوم برای FAQ و جستجو
@@ -222,7 +225,7 @@ Web/agent/
 | `ai/agent_factory/deps.py` | کیسهٔ هر درخواست برای نتایج ابزار (`AgentDeps`) |
 | `ai/agent_factory/light_reply.py` | LLM پاس دوم: جمله نهایی FAQ و جستجو |
 | `ai/agent_factory/usage_logging.py` | لاگر JSONL توکن / هزینه |
-| `ai/agent_factory/systemPrompt.txt` | روتر اجازه چه کاری دارد |
+| `ai/agent_factory/system_prompts/` | پرامپت‌های سیستم روتر / FAQ / جستجو + زمینه کسب‌وکار |
 | `ai/config.py` | `AGENT_MODEL`، `LIGHT_REPLY_MODEL`، `FAQ_REPLY_MODEL`، URLها |
 
 ---

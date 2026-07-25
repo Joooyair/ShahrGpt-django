@@ -53,7 +53,7 @@ With `AGENT_LOGGING=true`, the log line `final response type: …` tells you whi
 | **Path** | Text only |
 | **Log** | `text only` (no `call_tools[…]`) |
 | **What happens** | Router answers directly; no search, no FAQ, no second LLM |
-| **Open these files** | 1. `agent_service.py` (end of `_run_router_then_reply`, no-tool branch) · 2. `ai/agent_factory/systemPrompt.txt` |
+| **Open these files** | 1. `agent_service.py` (end of `_run_router_then_reply`, no-tool branch) · 2. `ai/agent_factory/system_prompts/router_system.txt` |
 
 After one successful turn, skim `logs/agent.log` and one line in `logs/agent_usage.jsonl` (`path`, `calls[].model`).
 
@@ -186,8 +186,11 @@ ai/
   http_client.py            shared async httpx client
   agent_factory/
     factory.py              builds the router Agent
-    systemPrompt.txt        tool-routing instructions
-    business_context.txt    short business framing
+    system_prompts/
+      router_system.txt     tool-routing instructions
+      business_context.txt  short business framing
+      faq_reply_system.txt  FAQ second-pass instructions
+      search_reply_system.txt  search second-pass instructions
     tools.py                search_properties, retrieve_context
     deps.py                 AgentDeps
     light_reply.py          FAQ / search second-pass LLM
@@ -222,7 +225,7 @@ Web/agent/
 | `ai/agent_factory/deps.py` | Per-request bag for tool results (`AgentDeps`) |
 | `ai/agent_factory/light_reply.py` | Second-pass LLM: FAQ + search final sentences |
 | `ai/agent_factory/usage_logging.py` | Token / cost JSONL logger |
-| `ai/agent_factory/systemPrompt.txt` | What the router is allowed to do |
+| `ai/agent_factory/system_prompts/` | Router / FAQ / search system prompts + business context |
 | `ai/config.py` | `AGENT_MODEL`, `LIGHT_REPLY_MODEL`, `FAQ_REPLY_MODEL`, URLs |
 
 ---

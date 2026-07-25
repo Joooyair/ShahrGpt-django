@@ -3,8 +3,10 @@ from pathlib import Path
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-system_prompt_path = r"ai/agent_factory/systemPrompt.txt"
-business_context_path = r"ai/agent_factory/business_context.txt"
+system_prompt_path = r"ai/agent_factory/system_prompts/router_system.txt"
+business_context_path = r"ai/agent_factory/system_prompts/business_context.txt"
+faq_reply_system_path = r"ai/agent_factory/system_prompts/faq_reply_system.txt"
+search_reply_system_path = r"ai/agent_factory/system_prompts/search_reply_system.txt"
 
 GAP_GPT_URL = "https://api.gapgpt.app/v1"
 # GAP_GPT_URL = "https://api.openai.com/v1"

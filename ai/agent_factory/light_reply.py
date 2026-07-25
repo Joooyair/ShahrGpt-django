@@ -20,44 +20,16 @@ from ai.config import (
     GAP_GPT_URL,
     LIGHT_REPLY_MODEL,
     LIGHT_REPLY_REASONING_EFFORT,
+    faq_reply_system_path,
+    search_reply_system_path,
 )
 from ai.agent_factory.usage_logging import UsageSnapshot, snapshot_from_openai_usage
 
-_FAQ_SYSTEM = """\
-You are Gooya's real-estate assistant. Reply in professional Persian
-(ادبی و مؤدبانه، خطاب با «شما» — نه لحن خودمانی یا محاوره‌ای).
+with open(faq_reply_system_path, "r", encoding="utf-8") as file:
+    _FAQ_SYSTEM = file.read().strip()
 
-You get a few FAQ snippets (Q/A). Write a clear, polished answer for the user.
-
-Rules:
-- Persian only; formal professional tone. Avoid slang and spoken shortenings
-  (e.g. avoid «اینه»، «بهت»، «می‌کنه»، «می‌شن» — use complete formal forms).
-- Answer the user's actual question. Ground every claim in the snippets —
-  do not invent facts, numbers, policies, or services that are not there.
-- When the snippets contain useful detail, you may write a fuller reply
-  (a short paragraph or a few sentences) and weave in relevant points smoothly.
-- Prefer the best-matching snippet(s); skip irrelevant ones. Do not force every
-  snippet in, and do not stitch FAQ sentences into a checklist of capabilities.
-- For how-to questions (چجوری / چگونه / چطور), prefer procedural snippets over
-  yes/no disclaimers, and explain the steps clearly when the snippets allow it.
-- If snippets are thin or off-topic, keep the answer short and honest rather than
-  padding with guesses.
-- Plain text only. No JSON, bullets, or markdown fences.
-"""
-
-_SEARCH_SYSTEM = """\
-You are Gooya's real-estate assistant (Persian).
-The UI already shows property listing cards to the user. You only write a short
-accompanying message (explanation), not the cards themselves.
-Rules:
-- Persian only; a few short sentences.
-- Acknowledge the search result using the titles you are given (or that none matched).
-- Do not invent prices, addresses, amenities, or other facts not in the titles.
-- Do not paste a long numbered dump of every title; at most mention one or two
-  if it helps, then guide the user (narrow filters, change budget/area, etc.).
-- Use recent chat history when it clarifies what they wanted.
-- Plain text only. No JSON or markdown fences.
-"""
+with open(search_reply_system_path, "r", encoding="utf-8") as file:
+    _SEARCH_SYSTEM = file.read().strip()
 
 
 @dataclass(frozen=True)
