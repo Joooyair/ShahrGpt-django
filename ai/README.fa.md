@@ -97,7 +97,7 @@ agent_service.get_agent_response
         │       │                               │
         ▼       ▼                               ▼
    write_search_reply   write_faq_reply              متن خودِ روتر
-   (LIGHT_REPLY_MODEL)  (FAQ_REPLY_MODEL)            NormalResponse
+   (SEARCH_REPLY_MODEL)  (FAQ_REPLY_MODEL)            NormalResponse
         │       │                               │
         └───────┴───────────────────────────────┘
                         │
@@ -226,7 +226,7 @@ Web/agent/
 | `ai/agent_factory/light_reply.py` | LLM پاس دوم: جمله نهایی FAQ و جستجو |
 | `ai/agent_factory/usage_logging.py` | لاگر JSONL توکن / هزینه |
 | `ai/agent_factory/system_prompts/` | پرامپت‌های سیستم روتر / FAQ / جستجو + زمینه کسب‌وکار |
-| `ai/config.py` | `AGENT_MODEL`، `LIGHT_REPLY_MODEL`، `FAQ_REPLY_MODEL`، URLها |
+| `ai/config.py` | `AGENT_MODEL`، `SEARCH_REPLY_MODEL`، `FAQ_REPLY_MODEL`، URLها |
 
 ---
 
@@ -236,7 +236,7 @@ Web/agent/
 |------|---------|
 | `GAP_GPT_API_KEY` | کلید API مدل (GapGPT سازگار با OpenAI) |
 | `AGENT_MODEL` | مدل روتر / انتخاب ابزار (پیش‌فرض `gpt-4o-mini`) |
-| `LIGHT_REPLY_MODEL` | مدل پاسخ جستجوی ملک (پیش‌فرض `gpt-4o-mini`) |
+| `SEARCH_REPLY_MODEL` | مدل پاسخ جستجوی ملک (پیش‌فرض `gpt-4o-mini`) |
 | `FAQ_REPLY_MODEL` | مدل پاسخ FAQ (پیش‌فرض `gpt-4o`) |
 | `EMBEDDING_URL` | سرویس embedding برای FAQ |
 | `QDRANT_URL` | دیتابیس برداری FAQ |

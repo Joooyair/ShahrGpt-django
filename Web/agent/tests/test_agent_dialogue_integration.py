@@ -32,7 +32,7 @@ from typing import Any
 from django.test import AsyncClient, SimpleTestCase
 from django.urls import reverse
 
-from ai.config import AGENT_MODEL, FAQ_REPLY_MODEL, LIGHT_REPLY_MODEL
+from ai.config import AGENT_MODEL, FAQ_REPLY_MODEL, SEARCH_REPLY_MODEL
 from agent.tests.dialogue_report import DialogueTestReport
 
 
@@ -210,7 +210,7 @@ class AgentDialogueIntegrationTests(SimpleTestCase):
             dialogue_name="faq_and_property_search_with_memory",
             models={
                 "router": AGENT_MODEL,
-                "search_reply": LIGHT_REPLY_MODEL,
+                "search_reply": SEARCH_REPLY_MODEL,
                 "faq_reply": FAQ_REPLY_MODEL,
             },
         )

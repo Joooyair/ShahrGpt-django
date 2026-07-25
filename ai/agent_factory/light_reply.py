@@ -5,7 +5,7 @@ The router agent only picks tools. After a tool runs, these helpers write the
 user-facing Persian explanation from compact context on AgentDeps.
 
 - FAQ: Q/A snippets (FAQ_REPLY_MODEL)
-- Search: listing titles (+ user input + short history) (LIGHT_REPLY_MODEL)
+- Search: listing titles (+ user input + short history) (SEARCH_REPLY_MODEL)
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ import httpx
 from ai.config import (
     FAQ_REPLY_MODEL,
     GAP_GPT_URL,
-    LIGHT_REPLY_MODEL,
+    SEARCH_REPLY_MODEL,
     LIGHT_REPLY_REASONING_EFFORT,
     faq_reply_system_path,
     search_reply_system_path,
@@ -174,7 +174,7 @@ async def write_search_reply(
 ) -> LightReplyResult:
     return await _chat_completion(
         client,
-        model=LIGHT_REPLY_MODEL,
+        model=SEARCH_REPLY_MODEL,
         system=_SEARCH_SYSTEM,
         user=_search_user_message(user_input, titles, history),
         timeout_s=timeout_s,

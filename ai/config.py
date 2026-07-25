@@ -73,7 +73,7 @@ AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-5-nano")
 AGENT_REASONING_EFFORT = os.environ.get("AGENT_REASONING_EFFORT", "low")
 
 # Second-pass model for property-search explanations (no tools).
-LIGHT_REPLY_MODEL = os.environ.get("LIGHT_REPLY_MODEL", "gpt-4.1-nano")
+SEARCH_REPLY_MODEL = os.environ.get("SEARCH_REPLY_MODEL", "gpt-4.1-nano")
 
 # Second-pass model for FAQ answers (no tools).
 FAQ_REPLY_MODEL = os.environ.get("FAQ_REPLY_MODEL", "gpt-5-mini")

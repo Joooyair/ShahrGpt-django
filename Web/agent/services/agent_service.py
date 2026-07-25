@@ -31,7 +31,7 @@ from ai.agent_factory.usage_logging import (
     flush_usage_record,
     log_usage_summary_to_agent_log,
 )
-from ai.config import AGENT_MODEL, FAQ_REPLY_MODEL, GAP_GPT_URL, LIGHT_REPLY_MODEL
+from ai.config import AGENT_MODEL, FAQ_REPLY_MODEL, GAP_GPT_URL, SEARCH_REPLY_MODEL
 from ai.http_client import agent_http_client
 
 from agent.services.history import build_message_history
@@ -100,7 +100,7 @@ async def get_agent_response(user_input: str, history: list | None = None):
         0.0,
         detail=(
             f"router={AGENT_MODEL} "
-            f"search_reply={LIGHT_REPLY_MODEL} "
+            f"search_reply={SEARCH_REPLY_MODEL} "
             f"faq_reply={FAQ_REPLY_MODEL}"
         ),
     )
@@ -185,7 +185,7 @@ async def _search_explanation(
 ) -> str:
     titles = [p.title for p in deps.properties]
     try:
-        with timer.step("search_reply_llm", detail=f"model={LIGHT_REPLY_MODEL}"):
+        with timer.step("search_reply_llm", detail=f"model={SEARCH_REPLY_MODEL}"):
             result = await write_search_reply(
                 client,
                 user_input=user_input,
@@ -193,13 +193,13 @@ async def _search_explanation(
                 history=history,
                 timeout_s=12.0,
             )
-        deps.usage.add_call("light_reply", LIGHT_REPLY_MODEL, result.usage)
+        deps.usage.add_call("light_reply", SEARCH_REPLY_MODEL, result.usage)
         return result.text
     except Exception as exc:
         log_agent_step(
             "search_reply_fallback",
             0.0,
-            detail=f"model={LIGHT_REPLY_MODEL} error={exc}",
+            detail=f"model={SEARCH_REPLY_MODEL} error={exc}",
         )
         return _search_explanation_fallback(deps)
 

@@ -97,7 +97,7 @@ agent_service.get_agent_response
         │       │                               │
         ▼       ▼                               ▼
    write_search_reply   write_faq_reply              use router’s
-   (LIGHT_REPLY_MODEL)  (FAQ_REPLY_MODEL)            NormalResponse
+   (SEARCH_REPLY_MODEL)  (FAQ_REPLY_MODEL)            NormalResponse
         │       │                               │
         └───────┴───────────────────────────────┘
                         │
@@ -226,7 +226,7 @@ Web/agent/
 | `ai/agent_factory/light_reply.py` | Second-pass LLM: FAQ + search final sentences |
 | `ai/agent_factory/usage_logging.py` | Token / cost JSONL logger |
 | `ai/agent_factory/system_prompts/` | Router / FAQ / search system prompts + business context |
-| `ai/config.py` | `AGENT_MODEL`, `LIGHT_REPLY_MODEL`, `FAQ_REPLY_MODEL`, URLs |
+| `ai/config.py` | `AGENT_MODEL`, `SEARCH_REPLY_MODEL`, `FAQ_REPLY_MODEL`, URLs |
 
 ---
 
@@ -236,7 +236,7 @@ Web/agent/
 |------|---------|
 | `GAP_GPT_API_KEY` | LLM API key (GapGPT OpenAI-compatible) |
 | `AGENT_MODEL` | Router / tool-picker model (default `gpt-4o-mini`) |
-| `LIGHT_REPLY_MODEL` | Property-search reply model (default `gpt-4o-mini`) |
+| `SEARCH_REPLY_MODEL` | Property-search reply model (default `gpt-4o-mini`) |
 | `FAQ_REPLY_MODEL` | FAQ reply model (default `gpt-4o`) |
 | `EMBEDDING_URL` | Embedding service for FAQ |
 | `QDRANT_URL` | Vector DB for FAQ |
