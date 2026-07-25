@@ -32,7 +32,7 @@ class PropertySearchResponseParams(BaseModel):
     rooms: Optional[int] = Field(description="تعداد اتاق خواب ها")
     floor: Optional[str] = Field(
         None,
-        description="طبقه ملک؛ مثلاً «۳ از ۴» یا «همکف»",
+        description="طبقه ملک به عدد؛ مثلاً 3»",
     )
     location: Optional[str] = Field(
         None,

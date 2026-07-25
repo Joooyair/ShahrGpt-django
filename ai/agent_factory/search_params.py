@@ -72,9 +72,7 @@ class PropertySearchRequestParams(BaseModel):
     max_mortgage: Optional[int] = Field(
         None,
         description=(
-            "Maximum deposit / mortgage (رهن) in Toman. Rent only. "
-            "Only when the user explicitly caps رهن / ودیعه / رهن کامل. "
-            "Do not use for vague «قیمت» or «زیر X میلیون» alone — that is max_rent."
+            "Maximum deposit / mortgage (رهن) in Toman. Rent only (transaction_type=rent)."
         ),
     )
 
@@ -88,9 +86,7 @@ class PropertySearchRequestParams(BaseModel):
     max_rent: Optional[int] = Field(
         None,
         description=(
-            "Maximum monthly rent (اجاره) in Toman. Rent only. "
-            "Use for اجاره caps and for ambiguous rental «قیمت» / «زیر X میلیون» "
-            "when رهن was not mentioned. Do not use max_price."
+            "Maximum monthly rent (اجاره) in Toman. Rent only (transaction_type=rent)."
         ),
     )
 

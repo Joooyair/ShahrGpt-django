@@ -46,7 +46,9 @@ BUDGET FIELDS
 - sale → min_price / max_price (Toman)
 - rent → min_rent / max_rent and/or min_mortgage / max_mortgage — never
   min_price/max_price for rentals
-- Ambiguous rental «قیمت زیر X» → max_rent unless they said رهن / ودیعه
+- If a budget amount is ambiguous, pick the field whose typical Iranian market
+  range fits that magnitude (اجاره ≪ رهن/ودیعه ≪ purchase price). Prefer
+  explicit words (اجاره / رهن / خرید) when the user says them.
 
 AFTER TOOLS
 Final user-facing text is produced by the system after tools run. Do not write
