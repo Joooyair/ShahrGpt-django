@@ -244,6 +244,7 @@ Web/agent/
 | `AGENT_LOG_FILE` | Override log path (default `logs/agent.log`) |
 | `AGENT_USAGE_LOGGING` | Token/cost JSONL (default `true`) |
 | `AGENT_USAGE_LOG_FILE` | Override path (default `logs/agent_usage.jsonl`) |
+| `AGENT_USAGE_SUMMARY_FILE` | Durable counters JSON (default `logs/agent_usage_summary.json`) |
 | `LLM_INPUT_USD_PER_1M` | Estimated $/1M input tokens (default `0.15`) |
 | `LLM_OUTPUT_USD_PER_1M` | Estimated $/1M output tokens (default `0.60`) |
 | `LLM_CACHED_INPUT_USD_PER_1M` | Estimated $/1M cached input (default `0.075`) |
@@ -256,9 +257,21 @@ Docker Compose bind-mounts `./logs` into the container so usage files survive re
 
 Each successful agent turn appends one JSON line to `logs/agent_usage.jsonl` (router + optional second-pass / light-reply calls, estimated USD, process counters since worker start). Costs are **estimates** from the env rates above — align them with GapGPT pricing when you have it.
 
-Example line fields: `path` (`search`/`faq`/`text`), `calls[]`, `totals`, `process.requests_per_usd`.
+Also updates `logs/agent_usage_summary.json` with durable totals — in prod just open/cat that file:
 
-Sum across the whole file (requests per $1 over all history):
+```json
+{
+  "success_count": 42,
+  "by_path": { "search": 20, "faq": 10, "text": 12 },
+  "total_usd": 0.0123,
+  "requests_per_usd": 3414.63,
+  "updated_at": "…"
+}
+```
+
+Example JSONL fields: `path` (`search`/`faq`/`text`), `calls[]`, `totals`, `process`, `lifetime`.
+
+Sum across the whole JSONL (optional):
 
 ```bash
 python -c "import json; p='logs/agent_usage.jsonl'; rows=[json.loads(l) for l in open(p,encoding='utf-8') if l.strip()]; n=len(rows); u=sum(r['totals']['usd'] for r in rows); print(f'{n} requests, ${u:.6f} total, {n/u:.1f} req per $1' if u else f'{n} requests, $0')"

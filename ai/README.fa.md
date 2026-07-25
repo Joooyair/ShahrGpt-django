@@ -244,6 +244,7 @@ Web/agent/
 | `AGENT_LOG_FILE` | مسیر سفارشی لاگ (پیش‌فرض `logs/agent.log`) |
 | `AGENT_USAGE_LOGGING` | JSONL توکن/هزینه (پیش‌فرض `true`) |
 | `AGENT_USAGE_LOG_FILE` | مسیر سفارشی (پیش‌فرض `logs/agent_usage.jsonl`) |
+| `AGENT_USAGE_SUMMARY_FILE` | شمارنده‌های پایدار JSON (پیش‌فرض `logs/agent_usage_summary.json`) |
 | `LLM_INPUT_USD_PER_1M` | تخمین $/۱M توکن ورودی (پیش‌فرض `0.15`) |
 | `LLM_OUTPUT_USD_PER_1M` | تخمین $/۱M توکن خروجی (پیش‌فرض `0.60`) |
 | `LLM_CACHED_INPUT_USD_PER_1M` | تخمین $/۱M ورودی کش‌شده (پیش‌فرض `0.075`) |
@@ -256,7 +257,19 @@ Docker Compose پوشه `./logs` را به کانتینر mount می‌کند ت
 
 هر نوبت موفق ایجنت یک خط JSON به `logs/agent_usage.jsonl` اضافه می‌کند (روتر + در صورت وجود پاس دوم / light-reply، USD تخمینی، شمارنده‌های process از شروع worker). هزینه‌ها **تخمینی** هستند؛ نرخ‌ها را با قیمت GapGPT هم‌تراز کنید.
 
-جمع روی کل فایل (تعداد درخواست به ازای هر ۱ دلار در کل تاریخچه):
+همچنین `logs/agent_usage_summary.json` را با شمارنده‌های پایدار به‌روز می‌کند — در پروداکشن همین فایل را باز کنید:
+
+```json
+{
+  "success_count": 42,
+  "by_path": { "search": 20, "faq": 10, "text": 12 },
+  "total_usd": 0.0123,
+  "requests_per_usd": 3414.63,
+  "updated_at": "…"
+}
+```
+
+جمع روی کل JSONL (اختیاری):
 
 ```bash
 python -c "import json; p='logs/agent_usage.jsonl'; rows=[json.loads(l) for l in open(p,encoding='utf-8') if l.strip()]; n=len(rows); u=sum(r['totals']['usd'] for r in rows); print(f'{n} requests, ${u:.6f} total, {n/u:.1f} req per $1' if u else f'{n} requests, $0')"

@@ -1,5 +1,6 @@
 """
-Per-request LLM token / estimated-cost logging to a rotating JSONL file.
+Per-request LLM token / estimated-cost logging to a rotating JSONL file,
+plus a durable summary JSON with running request counts.
 
 Independent of AGENT_LOGGING (verbose debug). Enable with AGENT_USAGE_LOGGING
 (default on). One JSON object per successful agent turn.
@@ -9,6 +10,8 @@ from __future__ import annotations
 
 import json
 import logging
+import os
+import tempfile
 import threading
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
@@ -19,6 +22,7 @@ from typing import Any, Optional
 from ai.config import (
     AGENT_USAGE_LOG_FILE,
     AGENT_USAGE_LOGGING_ENABLED,
+    AGENT_USAGE_SUMMARY_FILE,
     LLM_CACHED_INPUT_USD_PER_1M,
     LLM_INPUT_USD_PER_1M,
     LLM_OUTPUT_USD_PER_1M,
@@ -27,6 +31,7 @@ from ai.config import (
 _usage_logger = logging.getLogger("shahrgpt.agent.usage")
 _handler_lock = threading.Lock()
 _process_lock = threading.Lock()
+_summary_lock = threading.Lock()
 _process_success_count = 0
 _process_total_usd = 0.0
 
@@ -193,23 +198,125 @@ def _bump_process_totals(request_usd: float) -> dict[str, float | int]:
     }
 
 
+def _empty_summary() -> dict[str, Any]:
+    return {
+        "success_count": 0,
+        "by_path": {"search": 0, "faq": 0, "text": 0},
+        "total_usd": 0.0,
+        "requests_per_usd": 0.0,
+        "updated_at": None,
+    }
+
+
+def _load_summary(path: Path) -> dict[str, Any]:
+    if not path.exists():
+        return _empty_summary()
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return _empty_summary()
+    if not isinstance(data, dict):
+        return _empty_summary()
+    by_path = data.get("by_path")
+    if not isinstance(by_path, dict):
+        by_path = {}
+    merged = _empty_summary()
+    merged["success_count"] = int(data.get("success_count") or 0)
+    merged["total_usd"] = float(data.get("total_usd") or 0)
+    for key in ("search", "faq", "text"):
+        merged["by_path"][key] = int(by_path.get(key) or 0)
+    for key, value in by_path.items():
+        if key not in merged["by_path"]:
+            merged["by_path"][key] = int(value or 0)
+    return merged
+
+
+def _atomic_write_json(path: Path, data: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
+    fd, tmp_name = tempfile.mkstemp(
+        dir=str(path.parent),
+        prefix=f".{path.name}.",
+        suffix=".tmp",
+    )
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as tmp:
+            tmp.write(payload)
+            tmp.flush()
+            os.fsync(tmp.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
+
+
+def _update_durable_summary(path: str, request_usd: float) -> dict[str, Any]:
+    """Bump lifetime counters in agent_usage_summary.json (survives restarts)."""
+    summary_path = Path(AGENT_USAGE_SUMMARY_FILE)
+    lock_path = summary_path.with_suffix(summary_path.suffix + ".lock")
+
+    with _summary_lock:
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        lock_f = open(lock_path, "a+", encoding="utf-8")
+        try:
+            try:
+                import fcntl
+
+                fcntl.flock(lock_f.fileno(), fcntl.LOCK_EX)
+            except ImportError:
+                pass
+
+            data = _load_summary(summary_path)
+            data["success_count"] = int(data["success_count"]) + 1
+            by_path = data["by_path"]
+            by_path[path] = int(by_path.get(path, 0)) + 1
+            total_usd = float(data["total_usd"]) + float(request_usd)
+            data["total_usd"] = round(total_usd, 8)
+            count = int(data["success_count"])
+            data["requests_per_usd"] = (
+                round(count / total_usd, 2) if total_usd > 0 else 0.0
+            )
+            data["updated_at"] = datetime.now(timezone.utc).isoformat()
+            _atomic_write_json(summary_path, data)
+            return data
+        finally:
+            try:
+                import fcntl
+
+                fcntl.flock(lock_f.fileno(), fcntl.LOCK_UN)
+            except ImportError:
+                pass
+            lock_f.close()
+
+
 def flush_usage_record(
     tracker: UsageTracker,
     *,
     path: str,
 ) -> Optional[dict]:
-    """Append one JSONL line for this request. Returns the record or None if disabled."""
+    """Append one JSONL line and update durable summary. Returns the record or None."""
     if not is_usage_logging_enabled():
         return None
 
     totals = tracker.totals()
-    process = _bump_process_totals(float(totals["usd"]))
+    request_usd = float(totals["usd"])
+    process = _bump_process_totals(request_usd)
+    lifetime = _update_durable_summary(path, request_usd)
     record = {
         "ts": datetime.now(timezone.utc).isoformat(),
         "path": path,
         "calls": [asdict(c) for c in tracker.calls],
         "totals": totals,
         "process": process,
+        "lifetime": {
+            "success_count": lifetime["success_count"],
+            "by_path": lifetime["by_path"],
+            "total_usd": lifetime["total_usd"],
+            "requests_per_usd": lifetime["requests_per_usd"],
+        },
     }
 
     _ensure_usage_logger()
@@ -225,10 +332,12 @@ def log_usage_summary_to_agent_log(record: dict | None) -> None:
 
     totals = record.get("totals") or {}
     process = record.get("process") or {}
+    lifetime = record.get("lifetime") or {}
     calls = record.get("calls") or []
     call_summary = " ".join(
         f"{c.get('role')}={c.get('model')}" for c in calls if isinstance(c, dict)
     ) or "none"
+    by_path = lifetime.get("by_path") or {}
     log_agent_step(
         "usage",
         0.0,
@@ -236,6 +345,9 @@ def log_usage_summary_to_agent_log(record: dict | None) -> None:
             f"path={record.get('path')} calls=[{call_summary}] "
             f"input={totals.get('input')} output={totals.get('output')} "
             f"cached={totals.get('cached')} usd={totals.get('usd')} "
-            f"req_per_usd={process.get('requests_per_usd')}"
+            f"answered={lifetime.get('success_count')} "
+            f"by_path={by_path.get('search', 0)}s/{by_path.get('faq', 0)}f/"
+            f"{by_path.get('text', 0)}t "
+            f"req_per_usd={lifetime.get('requests_per_usd', process.get('requests_per_usd'))}"
         ),
     )

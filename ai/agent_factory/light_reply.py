@@ -49,7 +49,9 @@ def _faq_user_message(user_input: str, contexts: list[str]) -> str:
         "grounded only in these snippets. "
         "Use as much relevant detail as the snippets provide; "
         "do not invent anything missing from them. "
-        "Skip irrelevant snippets. Avoid colloquial spoken Persian."
+        "Skip irrelevant snippets. Avoid colloquial spoken Persian. "
+        "If the question is off-topic (not real estate / Gooya), refuse briefly "
+        "without mentioning missing FAQ sources."
     )
 
 

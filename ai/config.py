@@ -43,6 +43,13 @@ AGENT_USAGE_LOG_FILE = Path(
         str(_PROJECT_ROOT / "logs" / "agent_usage.jsonl"),
     )
 )
+# Durable running totals (easy to cat in prod). Same enable flag as JSONL.
+AGENT_USAGE_SUMMARY_FILE = Path(
+    os.environ.get(
+        "AGENT_USAGE_SUMMARY_FILE",
+        str(_PROJECT_ROOT / "logs" / "agent_usage_summary.json"),
+    )
+)
 
 # Estimated USD per 1M tokens (GapGPT may differ; used for relative cost only).
 # Defaults approximate OpenAI gpt-4o-mini list prices.
