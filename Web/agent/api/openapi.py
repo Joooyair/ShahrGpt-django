@@ -29,7 +29,8 @@ class AgentRequestBody(BaseModel):
         max_length=5,
         description=(
             "Optional client-managed history (max 5 turns). "
-            "Ignored when authenticated; server loads history from PostgreSQL."
+            "Ignored on `/agent/response/` (server loads history for authenticated users). "
+            "Use `/agent/widget/` for unauthenticated multi-turn client history."
         ),
     )
 
@@ -227,8 +228,9 @@ def add_agent_endpoint_to_schema(result: dict, generator, request, public) -> di
                 "- **Authenticated (JWT):** history is stored in PostgreSQL. "
                 "Omit `conversation_id` to start a new chat; include it to continue. "
                 "Response includes `conversation_id`.\n"
-                "- **Unauthenticated:** optional client `history` (max 5 turns); "
-                "nothing is stored server-side.\n"
+                "- **Unauthenticated:** one free message per browser session; "
+                "further messages require JWT (`401`, code `anonymous_limit_exceeded`). "
+                "Client `history` is ignored on this endpoint.\n"
                 f"- Requests time out after {AGENT_TIMEOUT_SECONDS} seconds.\n\n"
                 "**200 responses**\n"
                 "- `NormalResponse`: `{ \"explanation\": \"...\" }`\n"
@@ -264,6 +266,27 @@ def add_agent_endpoint_to_schema(result: dict, generator, request, public) -> di
                         "application/json": {
                             "schema": detail_schema_ref,
                             "examples": BAD_REQUEST_EXAMPLES,
+                        }
+                    },
+                },
+                "401": {
+                    "description": (
+                        "Authentication required (invalid/missing JWT, "
+                        "anonymous one-message limit exceeded, or conversation_id without auth)."
+                    ),
+                    "content": {
+                        "application/json": {
+                            "schema": detail_schema_ref,
+                            "examples": {
+                                "anonymous_limit": {
+                                    "summary": "Anonymous message limit exceeded",
+                                    "value": {
+                                        "detail": "Authentication required",
+                                        "message": "برای ادامه گفتگو لطفا وارد حساب کاربری خود شوید.",
+                                        "code": "anonymous_limit_exceeded",
+                                    },
+                                },
+                            },
                         }
                     },
                 },

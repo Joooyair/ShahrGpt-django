@@ -216,7 +216,7 @@ class AgentDialogueIntegrationTests(SimpleTestCase):
         )
 
         client = AsyncClient()
-        url = reverse("Agent:get-agent-response")
+        url = reverse("Agent:get-agent-widget-response")
         history: list[dict[str, str]] = []
         soft_failures: list[str] = []
 

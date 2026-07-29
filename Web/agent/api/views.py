@@ -6,8 +6,17 @@ from django.views import View
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_exempt
 
-from agent.constants import AGENT_TIMEOUT_SECONDS
+from agent.constants import (
+    AGENT_TIMEOUT_SECONDS,
+    ANONYMOUS_LIMIT_CODE,
+    ANONYMOUS_LIMIT_DETAIL,
+    ANONYMOUS_LIMIT_MESSAGE,
+)
 from agent.services import agent_service
+from agent.services.anonymous_limit import (
+    async_anonymous_limit_exceeded,
+    async_mark_anonymous_message_used,
+)
 from agent.services.auth import get_authenticated_user
 from agent.services.chat_persistence import (
     create_conversation,
@@ -29,20 +38,8 @@ async def async_json_response(data, status=200, json_dumps_params=None):
     return HttpResponse(content, content_type="application/json", status=status)
 
 
-async def _resolve_history_and_conversation(
-    request,
-    body: dict,
-    *,
-    persist: bool,
-):
-    """
-    When persist=True (authenticated chat), load history from DB and bind a conversation.
-    When persist=False (widget / legacy), use client-supplied history only.
-    """
-    if not persist:
-        history = parse_history(body.get("history"))
-        return history, None
-
+async def _resolve_authenticated_conversation(request, body: dict):
+    """Load history from DB and bind a conversation for authenticated chat."""
     user = await get_authenticated_user(request)
     if user is None:
         raise ValueError("Authentication required for persisted chat")
@@ -81,7 +78,6 @@ class GetAgentResponseView(View):
             return JsonResponse({"detail": "user_input is required"}, status=400)
 
         user = await get_authenticated_user(request)
-        persist = user is not None or body.get("conversation_id") is not None
 
         if body.get("conversation_id") is not None and user is None:
             return JsonResponse(
@@ -89,14 +85,26 @@ class GetAgentResponseView(View):
                 status=401,
             )
 
-        try:
-            history, conversation = await _resolve_history_and_conversation(
-                request,
-                body,
-                persist=persist and user is not None,
-            )
-        except ValueError as e:
-            return JsonResponse({"detail": str(e)}, status=400)
+        if user is None:
+            if await async_anonymous_limit_exceeded(request):
+                return JsonResponse(
+                    {
+                        "detail": ANONYMOUS_LIMIT_DETAIL,
+                        "message": ANONYMOUS_LIMIT_MESSAGE,
+                        "code": ANONYMOUS_LIMIT_CODE,
+                    },
+                    status=401,
+                )
+            history = []
+            conversation = None
+        else:
+            try:
+                history, conversation = await _resolve_authenticated_conversation(
+                    request,
+                    body,
+                )
+            except ValueError as e:
+                return JsonResponse({"detail": str(e)}, status=400)
 
         try:
             run = await asyncio.wait_for(
@@ -113,6 +121,8 @@ class GetAgentResponseView(View):
                     run=run,
                 )
                 response_payload["conversation_id"] = str(conversation.public_id)
+            elif user is None:
+                await async_mark_anonymous_message_used(request)
 
             return await async_json_response(response_payload, status=200)
 

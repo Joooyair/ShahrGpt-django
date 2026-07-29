@@ -24,7 +24,7 @@ class AgentChatApiTests(TransactionTestCase):
         "agent.api.views.agent_service.get_agent_response",
         new_callable=AsyncMock,
     )
-    async def test_unauthenticated_request_uses_client_history_and_does_not_persist(
+    async def test_unauthenticated_first_message_allowed_without_persistence(
         self,
         mock_get_agent_response,
     ):
@@ -54,9 +54,38 @@ class AgentChatApiTests(TransactionTestCase):
         self.assertNotIn("conversation_id", payload)
         mock_get_agent_response.assert_awaited_once()
         history_arg = mock_get_agent_response.await_args.kwargs["history"]
-        self.assertEqual(history_arg[0]["user_input"], "قبلی")
+        self.assertEqual(history_arg, [])
         count = await asyncio.to_thread(Conversation.objects.count)
         self.assertEqual(count, 0)
+
+    @patch(
+        "agent.api.views.agent_service.get_agent_response",
+        new_callable=AsyncMock,
+    )
+    async def test_unauthenticated_second_message_returns_401(
+        self,
+        mock_get_agent_response,
+    ):
+        mock_get_agent_response.return_value = make_agent_run_result(
+            payload={"explanation": "پاسخ اول"},
+        )
+
+        first = await self.async_client.post(
+            self.agent_url,
+            data=json.dumps({"user_input": "پیام اول"}),
+            content_type="application/json",
+        )
+        self.assertEqual(first.status_code, 200)
+
+        second = await self.async_client.post(
+            self.agent_url,
+            data=json.dumps({"user_input": "پیام دوم"}),
+            content_type="application/json",
+        )
+        self.assertEqual(second.status_code, 401)
+        payload = json.loads(second.content)
+        self.assertEqual(payload["code"], "anonymous_limit_exceeded")
+        self.assertEqual(mock_get_agent_response.await_count, 1)
 
     async def test_conversation_id_without_auth_returns_401(self):
         response = await self.async_client.post(
@@ -198,6 +227,28 @@ class AgentChatApiTests(TransactionTestCase):
         )
         self.assertEqual(response.status_code, 400)
         mock_get_agent_response.assert_not_awaited()
+
+    @patch(
+        "agent.api.views.agent_service.get_agent_response",
+        new_callable=AsyncMock,
+    )
+    async def test_widget_allows_multiple_unauthenticated_messages(
+        self,
+        mock_get_agent_response,
+    ):
+        mock_get_agent_response.return_value = make_agent_run_result(
+            payload={"explanation": "پاسخ ویجت"},
+        )
+
+        for _ in range(2):
+            response = await self.async_client.post(
+                self.widget_url,
+                data=json.dumps({"user_input": "سلام"}),
+                content_type="application/json",
+            )
+            self.assertEqual(response.status_code, 200)
+
+        self.assertEqual(mock_get_agent_response.await_count, 2)
 
     @patch(
         "agent.api.views.agent_service.get_agent_response",
