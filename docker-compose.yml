@@ -45,6 +45,8 @@ services:
     restart: always
     volumes: 
       - postgres_prod_data:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
     environment:
       - POSTGRES_DB=proddb
       - POSTGRES_USER=${DB_USER}
