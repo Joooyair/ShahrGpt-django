@@ -11,7 +11,7 @@ KAVENEGAR_API_KEY = os.environ.get(
     "KAVENEGAR_API_KEY",
 )
 
-KAVENEGAR_SENDER = os.environ.get("KAVENEGAR_SENDER", "2000660110")
+KAVENEGAR_SENDER = os.environ.get("KAVENEGAR_SENDER", "10005500550")
 KAVENEGAR_API_URL = "https://api.kavenegar.com/v1"
 SMS_TIMEOUT_SECONDS = 10.0
 
@@ -25,7 +25,7 @@ async def send_sms(phonenumber: str, otp: str) -> None:
     params = {
         "sender": KAVENEGAR_SENDER,
         "receptor": phonenumber,
-        "message": f"کد تأیید شما: {otp}",
+        "message": f"به Shahr Gpt خوش آمدید. کد تأیید شما: {otp}",
     }
 
     try:
