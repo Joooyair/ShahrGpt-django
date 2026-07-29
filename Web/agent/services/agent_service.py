@@ -35,6 +35,7 @@ from ai.agent_factory.usage_logging import (
 from ai.config import AGENT_MODEL, FAQ_REPLY_MODEL, GAP_GPT_URL, SEARCH_REPLY_MODEL
 from ai.http_client import agent_http_client
 
+from agent.services.run_types import AgentRunResult
 from agent.services.history import build_message_history
 
 _agent = create_agent(
@@ -93,7 +94,7 @@ def _search_explanation_fallback(deps: AgentDeps) -> str:
     )
 
 
-async def get_agent_response(user_input: str, history: list | None = None):
+async def get_agent_response(user_input: str, history: list | None = None) -> AgentRunResult:
     turns = history or []
     message_history = build_message_history(turns)
     run_kwargs = {"message_history": message_history} if message_history else {}
@@ -121,7 +122,13 @@ async def get_agent_response(user_input: str, history: list | None = None):
         log_agent_run_finish(deps, payload, timer=timer)
         record = flush_usage_record(deps.usage, path="text")
         log_usage_summary_to_agent_log(record)
-        return payload
+        return AgentRunResult(
+            payload=payload,
+            response_path="social_only",
+            timer=timer,
+            tool_runs=list(deps.tool_runs),
+            usage_record=record,
+        )
 
     async with agent_http_client() as client:
         deps = AgentDeps(http_client=client)
@@ -138,9 +145,16 @@ async def get_agent_response(user_input: str, history: list | None = None):
     payload = build_agent_payload(result.output.model_dump(), deps)
     log_agent_run_finish(deps, payload, timer=timer)
 
-    record = flush_usage_record(deps.usage, path=_reply_path(deps))
+    path = _reply_path(deps)
+    record = flush_usage_record(deps.usage, path=path)
     log_usage_summary_to_agent_log(record)
-    return payload
+    return AgentRunResult(
+        payload=payload,
+        response_path=path,
+        timer=timer,
+        tool_runs=list(deps.tool_runs),
+        usage_record=record,
+    )
 
 
 async def _run_router_then_reply(

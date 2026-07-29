@@ -17,7 +17,7 @@ from ai.agent_factory.agent_logging import (
     log_retrieve_context,
     log_retrieve_context_timing,
 )
-from ai.agent_factory.deps import AgentDeps
+from ai.agent_factory.deps import AgentDeps, ToolRunRecord
 from ai.agent_factory.location_resolve import resolve_location_id
 from ai.agent_factory.param_types import (
     PropertySearchRequestParams,
@@ -119,6 +119,7 @@ async def search_properties(
             query_params.pop("min_price", None)
 
     log_property_search_params(query_params)
+    tool_args = dict(query_params)
 
     response = await ctx.deps.http_client.get(searching_url, params=query_params)
     response.raise_for_status()
@@ -152,8 +153,17 @@ async def search_properties(
         count=len(properties),
         titles=[p.title for p in properties],
     )
+    duration_s = monotonic() - started_at
+    ctx.deps.tool_runs.append(
+        ToolRunRecord(
+            tool_name="search_properties",
+            arguments=tool_args,
+            result=summary.model_dump(),
+            duration_seconds=duration_s,
+        )
+    )
     log_property_search_result(summary.count, summary.titles)
-    log_property_search_timing(monotonic() - started_at)
+    log_property_search_timing(duration_s)
     return summary
 
 
@@ -163,14 +173,41 @@ async def retrieve_context(
     context_name: ContextNameParams,
 ) -> RetrievedContext:
     """FAQ / Gooya info for non-listing questions (not for finding properties)."""
+    started_at = monotonic()
+    tool_args = {
+        "userInput": userInput,
+        "collection_name": context_name.collection_name,
+    }
     contexts = await load_faq_contexts(
         userInput,
         ctx.deps.http_client,
         ctx.deps,
         collection_name=context_name.collection_name,
     )
+    duration_s = monotonic() - started_at
     # String (not RetrievedContext): deps.faq_contexts stays empty, so the
     # service does not early-exit; the router writes a NormalResponse instead.
     if not contexts:
+        ctx.deps.tool_runs.append(
+            ToolRunRecord(
+                tool_name="retrieve_context",
+                arguments=tool_args,
+                result={"hit_count": 0, "contexts": []},
+                duration_seconds=duration_s,
+            )
+        )
         return "No relevant FAQ context found."
-    return RetrievedContext(contexts=contexts)
+
+    retrieved = RetrievedContext(contexts=contexts)
+    ctx.deps.tool_runs.append(
+        ToolRunRecord(
+            tool_name="retrieve_context",
+            arguments=tool_args,
+            result={
+                "hit_count": len(contexts),
+                "contexts": contexts,
+            },
+            duration_seconds=duration_s,
+        )
+    )
+    return retrieved

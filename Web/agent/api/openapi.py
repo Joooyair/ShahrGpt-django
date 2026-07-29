@@ -17,10 +17,20 @@ class HistoryTurn(BaseModel):
 
 class AgentRequestBody(BaseModel):
     user_input: str = Field(description="The current user message.")
+    conversation_id: str | None = Field(
+        default=None,
+        description=(
+            "Optional. When authenticated, continue an existing conversation "
+            "(UUID). Omit to start a new persisted conversation (requires JWT)."
+        ),
+    )
     history: list[HistoryTurn] | None = Field(
         default=None,
         max_length=5,
-        description="Optional. Up to 5 prior turns (user + assistant pairs).",
+        description=(
+            "Optional client-managed history (max 5 turns). "
+            "Ignored when authenticated; server loads history from PostgreSQL."
+        ),
     )
 
 
@@ -49,13 +59,20 @@ def _schema_ref(components_schemas: dict, model: type[BaseModel]) -> dict:
 
 REQUEST_EXAMPLES = {
     "first_message": {
-        "summary": "First message",
+        "summary": "First message (authenticated, new conversation)",
         "value": {
             "user_input": "آپارتمان دو خوابه زیر ۵ میلیارد میخوام",
         },
     },
-    "follow_up": {
-        "summary": "Follow-up with history",
+    "continue_conversation": {
+        "summary": "Continue persisted conversation (JWT required)",
+        "value": {
+            "user_input": "حالا با پارکینگ هم بگرد",
+            "conversation_id": "a8098c1a-4f2e-4b5c-9d3e-1f2a3b4c5d6e",
+        },
+    },
+    "follow_up_legacy": {
+        "summary": "Unauthenticated follow-up with client history",
         "value": {
             "user_input": "حالا با پارکینگ هم بگرد",
             "history": [
@@ -206,16 +223,20 @@ def add_agent_endpoint_to_schema(result: dict, generator, request, public) -> di
             "summary": "Get agent response",
             "description": (
                 "Async real-estate assistant endpoint.\n\n"
-                "- Accepts the current `user_input` and optional `history` (max 5 turns).\n"
-                "- History is managed by the client; nothing is stored server-side.\n"
-                "- No authentication required.\n"
+                "- Accepts the current `user_input`.\n"
+                "- **Authenticated (JWT):** history is stored in PostgreSQL. "
+                "Omit `conversation_id` to start a new chat; include it to continue. "
+                "Response includes `conversation_id`.\n"
+                "- **Unauthenticated:** optional client `history` (max 5 turns); "
+                "nothing is stored server-side.\n"
                 f"- Requests time out after {AGENT_TIMEOUT_SECONDS} seconds.\n\n"
                 "**200 responses**\n"
                 "- `NormalResponse`: `{ \"explanation\": \"...\" }`\n"
                 "- `PropertySearchFinalResponse`: `{ \"properties\": [...], \"explanation\": \"...\"? }`\n"
-                "  Property items use sale fields (`price`) and/or rent fields (`mortgage`, `rent`)."
+                "  Property items use sale fields (`price`) and/or rent fields (`mortgage`, `rent`).\n"
+                "- Persisted chats also return `conversation_id`."
             ),
-            "security": [],
+            "security": [{"BearerAuth": []}, {}],
             "requestBody": {
                 "required": True,
                 "content": {
