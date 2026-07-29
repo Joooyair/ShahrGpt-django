@@ -77,7 +77,6 @@ class ConversationListSerializer(serializers.ModelSerializer):
 
 class ConversationDetailSerializer(serializers.ModelSerializer):
     id = serializers.UUIDField(source="public_id", read_only=True)
-    messages = MessageSerializer(many=True, read_only=True)
 
     class Meta:
         model = Conversation
@@ -87,6 +86,16 @@ class ConversationDetailSerializer(serializers.ModelSerializer):
             "is_archived",
             "created_at",
             "updated_at",
-            "messages",
         )
         read_only_fields = fields
+
+
+class PaginatedMessageListSerializer(serializers.Serializer):
+    results = MessageSerializer(many=True)
+    next_cursor = serializers.IntegerField(
+        allow_null=True,
+        help_text="Message id to pass as `before` to load older messages.",
+    )
+    has_more = serializers.BooleanField(
+        help_text="True when older messages exist beyond this page.",
+    )

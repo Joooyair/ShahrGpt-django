@@ -91,6 +91,15 @@ async def load_faq_contexts(
     return _store_faq_contexts(deps, hits, user_input)
 
 
+def _first_image_url(images) -> str:
+    if not isinstance(images, list) or not images:
+        return ""
+    first = images[0]
+    if isinstance(first, dict):
+        return first.get("image") or ""
+    return ""
+
+
 async def search_properties(
     ctx: RunContext[AgentDeps],
     request_params: PropertySearchRequestParams,
@@ -130,7 +139,7 @@ async def search_properties(
     for r in api_results:
         property_item = PropertySearchResponseParams(
             title=r["title"],
-            image_url=r["images"][0]["image"],
+            image_url=_first_image_url(r.get("images")),
             price=format_price_value(r.get("price")),
             mortgage=format_price_value(r.get("mortgage")),
             rent=format_price_value(r.get("rent")),
