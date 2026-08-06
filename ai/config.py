@@ -66,7 +66,7 @@ ROUTER_HTTP_CONNECT_TIMEOUT_S = float(
 ROUTER_HTTP_TIMEOUT_S = float(os.environ.get("ROUTER_HTTP_TIMEOUT_S", "120"))
 
 # Router model: picks tools (search / FAQ). Most of user wait is often here.
-AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-5-nano")
+AGENT_MODEL = os.environ.get("AGENT_MODEL", "gapgpt-qwen-3.6")
 
 # Router reasoning depth (pydantic-ai openai_reasoning_effort).
 # "low" keeps tool-routing snappy; use "minimal" if GapGPT accepts it.
@@ -76,7 +76,7 @@ AGENT_REASONING_EFFORT = os.environ.get("AGENT_REASONING_EFFORT", "low")
 SEARCH_REPLY_MODEL = os.environ.get("SEARCH_REPLY_MODEL", "gpt-4.1-nano")
 
 # Second-pass model for FAQ answers (no tools).
-FAQ_REPLY_MODEL = os.environ.get("FAQ_REPLY_MODEL", "gpt-5-mini")
+FAQ_REPLY_MODEL = os.environ.get("FAQ_REPLY_MODEL", "gpt-4.1-nano")
 
 # GPT-5 reasoning depth for light replies (Chat Completions: reasoning_effort).
 # Default "low"; avoid medium/high here to keep replies fast/cheap.
