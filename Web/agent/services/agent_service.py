@@ -27,7 +27,6 @@ from ai.agent_factory.agent_logging import (
     log_agent_step,
 )
 from ai.agent_factory.light_reply import write_faq_reply, write_search_reply
-from ai.agent_factory.social import is_social_only_message, social_only_reply
 from ai.agent_factory.usage_logging import (
     flush_usage_record,
     log_usage_summary_to_agent_log,
@@ -110,25 +109,6 @@ async def get_agent_response(user_input: str, history: list | None = None) -> Ag
         ),
     )
     timer = AgentRunTimer()
-
-    # gpt-5-nano often ignores "no tool for greetings"; short-circuit reliably.
-    if is_social_only_message(user_input):
-        deps = AgentDeps(http_client=None)
-        explanation = social_only_reply(user_input)
-        log_agent_step("social_only_short_circuit", 0.0, detail="no tools")
-        result = AgentResult(output=NormalResponse(explanation=explanation))
-        log_agent_messages(result)
-        payload = build_agent_payload(result.output.model_dump(), deps)
-        log_agent_run_finish(deps, payload, timer=timer)
-        record = flush_usage_record(deps.usage, path="text")
-        log_usage_summary_to_agent_log(record)
-        return AgentRunResult(
-            payload=payload,
-            response_path="social_only",
-            timer=timer,
-            tool_runs=list(deps.tool_runs),
-            usage_record=record,
-        )
 
     async with agent_http_client() as client:
         deps = AgentDeps(http_client=client)
