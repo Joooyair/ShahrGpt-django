@@ -115,7 +115,6 @@ async def _chat_completion(
         ],
     }
     # Chat Completions: top-level reasoning_effort (not reasoning.effort).
-    # Keep light replies fast — "minimal" / "low", not medium/high.
     if reasoning_effort and _uses_reasoning_effort(model):
         payload["reasoning_effort"] = reasoning_effort
     else:

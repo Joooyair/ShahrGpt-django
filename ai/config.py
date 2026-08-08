@@ -8,8 +8,8 @@ business_context_path = r"ai/agent_factory/system_prompts/business_context.txt"
 faq_reply_system_path = r"ai/agent_factory/system_prompts/faq_reply_system.txt"
 search_reply_system_path = r"ai/agent_factory/system_prompts/search_reply_system.txt"
 
-GAP_GPT_URL = "https://api.gapgpt.app/v1"
-# GAP_GPT_URL = "https://api.openai.com/v1"
+# GAP_GPT_URL = "https://api.gapgpt.app/v1"
+GAP_GPT_URL = "https://api.openai.com/v1"
 
 gooya_api_base_url = "https://api.goooya.ir/"
 gooya_base_url = "https://goooya.ir/"
@@ -66,11 +66,11 @@ ROUTER_HTTP_CONNECT_TIMEOUT_S = float(
 ROUTER_HTTP_TIMEOUT_S = float(os.environ.get("ROUTER_HTTP_TIMEOUT_S", "120"))
 
 # Router model: picks tools (search / FAQ). Most of user wait is often here.
-AGENT_MODEL = os.environ.get("AGENT_MODEL", "gapgpt-qwen-3.6")
+AGENT_MODEL = os.environ.get("AGENT_MODEL", "gpt-4.1-mini")
 
 # Router reasoning depth (pydantic-ai openai_reasoning_effort).
 # "low" keeps tool-routing snappy; use "minimal" if GapGPT accepts it.
-AGENT_REASONING_EFFORT = os.environ.get("AGENT_REASONING_EFFORT", "low")
+AGENT_REASONING_EFFORT = os.environ.get("AGENT_REASONING_EFFORT", "none")
 
 # Second-pass model for property-search explanations (no tools).
 SEARCH_REPLY_MODEL = os.environ.get("SEARCH_REPLY_MODEL", "gpt-4.1-nano")
