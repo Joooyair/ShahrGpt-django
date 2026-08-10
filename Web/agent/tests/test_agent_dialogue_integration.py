@@ -10,7 +10,7 @@ search tool params, PASS/FAIL checks) to:
 Terminal output stays minimal (Django ok/FAIL only). Agent step spam is muted
 for this test; open the report file for details.
 
-Requires GAP_GPT_API_KEY (and FAQ needs EMBEDDING_URL + QDRANT_URL).
+Requires AGENT_API_KEY (and FAQ needs EMBEDDING_URL + QDRANT_URL).
 Skipped automatically when credentials are missing.
 
 Run inside Docker (from project root):
@@ -64,7 +64,7 @@ _load_dotenv_if_present()
 
 
 def _has_llm() -> bool:
-    return bool(os.environ.get("GAP_GPT_API_KEY", "").strip())
+    return bool(os.environ.get("AGENT_API_KEY", "").strip())
 
 
 def _has_faq_stack() -> bool:
@@ -187,7 +187,7 @@ class _AgentToolLogHandler(logging.Handler):
                 self.faq_snippets.append(parsed)
 
 
-@unittest.skipUnless(_has_llm(), "GAP_GPT_API_KEY not set — skipping live agent dialogue test")
+@unittest.skipUnless(_has_llm(), "AGENT_API_KEY not set — skipping live agent dialogue test")
 class AgentDialogueIntegrationTests(SimpleTestCase):
     """Live HTTP dialogue: search + FAQ + history memory, with timing report."""
 

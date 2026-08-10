@@ -31,14 +31,14 @@ from ai.agent_factory.usage_logging import (
     flush_usage_record,
     log_usage_summary_to_agent_log,
 )
-from ai.config import AGENT_MODEL, FAQ_REPLY_MODEL, GAP_GPT_URL, SEARCH_REPLY_MODEL
+from ai.config import AGENT_MODEL, FAQ_REPLY_MODEL, AI_MODEL_URL, SEARCH_REPLY_MODEL
 from ai.http_client import agent_http_client
 
 from agent.services.run_types import AgentRunResult
 from agent.services.history import build_message_history
 
 _agent = create_agent(
-    ai_model_url=GAP_GPT_URL,
+    ai_model_url=AI_MODEL_URL,
     model_name=AGENT_MODEL,
 )
 

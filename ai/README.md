@@ -234,7 +234,7 @@ Web/agent/
 
 | Name | Purpose |
 |------|---------|
-| `GAP_GPT_API_KEY` | LLM API key (GapGPT OpenAI-compatible) |
+| `AGENT_API_KEY` | LLM API key (OpenAI-compatible providers) |
 | `AGENT_MODEL` | Router / tool-picker model (default `gpt-4o-mini`) |
 | `SEARCH_REPLY_MODEL` | Property-search reply model (default `gpt-4o-mini`) |
 | `FAQ_REPLY_MODEL` | FAQ reply model (default `gpt-4o`) |

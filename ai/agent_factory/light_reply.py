@@ -17,7 +17,7 @@ import httpx
 
 from ai.config import (
     FAQ_REPLY_MODEL,
-    GAP_GPT_URL,
+    AI_MODEL_URL,
     SEARCH_REPLY_MODEL,
     LIGHT_REPLY_REASONING_EFFORT,
     faq_reply_system_path,
@@ -104,8 +104,8 @@ async def _chat_completion(
     temperature: float,
     reasoning_effort: str | None = None,
 ) -> LightReplyResult:
-    api_key = os.getenv("GAP_GPT_API_KEY")
-    url = GAP_GPT_URL.rstrip("/") + "/chat/completions"
+    api_key = os.getenv("AGENT_API_KEY")
+    url = AI_MODEL_URL.rstrip("/") + "/chat/completions"
 
     payload: dict = {
         "model": model,

@@ -234,7 +234,7 @@ Web/agent/
 
 | نام | کاربرد |
 |------|---------|
-| `GAP_GPT_API_KEY` | کلید API مدل (GapGPT سازگار با OpenAI) |
+| `AGENT_API_KEY` | کلید API مدل (ارائه‌دهندگان سازگار با OpenAI) |
 | `AGENT_MODEL` | مدل روتر / انتخاب ابزار (پیش‌فرض `gpt-4o-mini`) |
 | `SEARCH_REPLY_MODEL` | مدل پاسخ جستجوی ملک (پیش‌فرض `gpt-4o-mini`) |
 | `FAQ_REPLY_MODEL` | مدل پاسخ FAQ (پیش‌فرض `gpt-4o`) |

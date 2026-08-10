@@ -8,8 +8,9 @@ business_context_path = r"ai/agent_factory/system_prompts/business_context.txt"
 faq_reply_system_path = r"ai/agent_factory/system_prompts/faq_reply_system.txt"
 search_reply_system_path = r"ai/agent_factory/system_prompts/search_reply_system.txt"
 
-# GAP_GPT_URL = "https://api.gapgpt.app/v1"
-GAP_GPT_URL = "https://api.openai.com/v1"
+PROVIDER = "openai"
+# AI_MODEL_URL = "https://api.gapgpt.app/v1"
+AI_MODEL_URL = "https://api.openai.com/v1"
 
 gooya_api_base_url = "https://api.goooya.ir/"
 gooya_base_url = "https://goooya.ir/"
